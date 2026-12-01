@@ -45,6 +45,7 @@ window.AevumData = {
         "Chiromanzia", "Distorsione", "Elementalismo", "Entropia", "Morfismo", "Trasmutazione"
     ],
 
+    //tabella 26.1
     LETHALITY_TABLE: {
         "Innocuo": { pc: "5–15", dpt: "10", resSum: 16, d1: "1d4", d2: "1d4", d3: "—", d4: "—", tol: "0", vuln: "2–3", imm: "0", man: "1", weak: "Semplice", size: "Media" },
         "1":       { pc: "15–20", dpt: "15", resSum: 32, d1: "1d4", d2: "1d4", d3: "—", d4: "—", tol: "0", vuln: "2–3", imm: "0", man: "1", weak: "Semplice", size: "Media" },
@@ -58,6 +59,22 @@ window.AevumData = {
         "9":       { pc: "161–180", dpt: "85", resSum: 224, d1: "1d12", d2: "1d10", d3: "1d10", d4: "1d8", tol: "3", vuln: "0–1", imm: "2", man: "3", weak: "Eroica", size: "Colossale" },
         "10":      { pc: "181–200", dpt: "90", resSum: 248, d1: "1d12", d2: "1d12", d3: "1d10", d4: "1d8", tol: "4", vuln: "0–1", imm: "2", man: "3", weak: "Eroica", size: "Colossale" },
         "Mortale": { pc: "200+", dpt: "95+", resSum: null, d1: "1d12+", d2: "1d12", d3: "1d10+", d4: "1d8+", tol: "4+", vuln: "0–1", imm: "2–3+", man: "3+", weak: "Eroica", size: "Colossale" }
+    },
+
+    //tabella rarità ricompense
+    LETHALITY_LOOT_RARITY_TABLE: {
+        "Innocuo": { maxRarity: "A", allowed: "A", note: "Solo materiali comunissimi/base (Rarità A)." },
+        "1":       { maxRarity: "B", allowed: "A, B", note: "Rarità consentite: A o B (massimo B)." },
+        "2":       { maxRarity: "C", allowed: "A, B, C", note: "Rarità consentite: A, B o C (massimo C; vietate D, E, F e Unica)." },
+        "3":       { maxRarity: "C", allowed: "A, B, C", note: "Rarità consentite: A, B o C (massimo C; vietate D, E, F e Unica)." },
+        "4":       { maxRarity: "D", allowed: "A, B, C, D", note: "Rarità consentite: fino a D (vietate E, F e Unica)." },
+        "5":       { maxRarity: "D", allowed: "A, B, C, D", note: "Rarità consentite: fino a D (vietate E, F e Unica)." },
+        "6":       { maxRarity: "E", allowed: "A, B, C, D, E", note: "Rarità consentite: fino a E (vietate F e Unica)." },
+        "7":       { maxRarity: "E", allowed: "A, B, C, D, E", note: "Rarità consentite: fino a E (vietate F e Unica)." },
+        "8":       { maxRarity: "F", allowed: "A, B, C, D, E, F", note: "Rarità consentite: fino a F (vietata Unica)." },
+        "9":       { maxRarity: "F", allowed: "A, B, C, D, E, F", note: "Rarità consentite: fino a F (vietata Unica)." },
+        "10":      { maxRarity: "F", allowed: "A, B, C, D, E, F", note: "Rarità consentite: fino a F (vietata Unica)." },
+        "Mortale": { maxRarity: "Unica", allowed: "A, B, C, D, E, F, Unica", note: "Rarità consentite: da A fino a F, più 'Unica' (esclusiva della letalità Mortale)." }
     },
 
     PHYLUM_LIST: [
@@ -74,77 +91,40 @@ window.AevumData = {
         "Ritornato": "Creature aberranti nate da errori che hanno permesso ad alcune anime di tornare sul piano dei vivi dall'Oltremondo."
     },
 
-    RULES_REFERENCE_FOR_AI: { /* REGOLE SEMPRE CITATE */
+    /* REGOLE SEMPRE CITATE */
+    RULES_REFERENCE_FOR_AI: {
         core: [
             "Dadi Abilità Creature: Una creatura ha un unico Dado Abilità per ciascuna Resistenza (VIG, RIF, INT, PRE) vedendo assegnati i dadi più alti alle aree più forti.",
             "Tolleranze, Vulnerabilità e Immunità: Tolleranza = la creatura è più resistente a danni o condizioni di quel tipo; Vulnerabilità = la creatura è più vulnerabile a danni o condizioni di quel tipo; Immunità = non subisce danni o condizioni di quel tipo.",
             "Manovre: Una creatura può compiere più MANOVRE [ATTACCO] nello stesso Round/Turno solo se hanno nomi diversi.",
-            "Conoscenze: Il giocatore ottiene delle Conoscenze sulla creatura in esame in base al risultato di un suo tiro di dadi. Ogni Conoscenza è presentata come estratto narrativo, testimonianza, diario, rapporto o leggenda con fonte indicata. Il Punto Debole coincide con la Conoscenza della difficoltà indicata.",
-            "Ricompense: Le Ricompense usano tiri percentuali (1-100%) e devono presentare nome della ricompensa e l'effetto.",
-            "Phylum del sistema: Scegli quello più coerente con la descrizione tra Assemblato, Bestia, Civilizzato, Drago, Infuso, Morbo, Ritornato",
+            "Phylum del sistema: Scegli quello più coerente con la descrizione tra Assemblato, Bestia, Civilizzato, Drago, Infuso, Morbo, Ritornato.",
             "DPT: Somma i danni base (esclusi i critici) delle manovre d'attacco fino al limite di manovre per turno (rispettando il vincolo di nomi diversi); le manovre di lotta o controllo che non infliggono danno non contribuiscono al DPT.",
-            "Punti Mente: Quando una creatura termina i punti mente impazzisce e non è più in grado di combattere. decretalo autonomamente in base alle competenze mentali e alla letalità.",
-            "Condizioni: un bersaglio può subire le condizioni Assordato, Inabile (svenuto, molti malus), Intimorito (malus verso il timore), Prono, Sanguinante, Sensibile alla Luce, Spaventato (forte malus verso la paura), Stordito (meno malus di Inabile), Trattenuto, Vista Assente, Vista Ostacolata (malus alla vista)."
+            "Punti Mente: Quando una creatura termina i punti mente impazzisce e non è più in grado di combattere. Decretalo autonomamente in base alle competenze mentali e alla letalità.",
+            "Condizioni: un bersaglio può subire le condizioni Assordato, Inabile (simile a svenire), Intimorito (malus verso chi incute timore), Prono, Sanguinante, Sensibilità alla luce, Spaventato (forte malus verso la paura), Stordito (meno malus di Inabile), Trattenuto, Vista Assente, Vista Ostacolata (malus alla vista).",
+            "La griglia di gioco è esagonale e conta 1 metro per esagono.",
+            "Tipi di danno del sistema: Corrosivo, Infezione, Contundente, Perforante, Gelo, Tagliente, Folgorante, Tossico, Ustione",
+            "Tipi di Indebolimento: In base alle particolarità di una creatura essa presenterà uno o più tipi di indebolimento nei suoi attacchi che causano danno: Ferita, Termico, Malattia, Avvelenamento, Esausto.",
+            "Rarità Ricompense per Letalità: Assegna un singolo grado di rarità per fascia (mai combinazioni tipo 'E/F') senza superare la Rarità Massima consentita dalla Letalità della creatura. Più fasce possono avere ricompese di pari Rarità."
         ],
         contextual: [
             {
-                id: "phylum_morbo",
-                keywords: ["morbo", "parassita", "ospite", "organismo", "simbiosi", "simbiotico", "contagio", "infezione"],
-                text: "Regola Phylum Morbo: I microrganismi simbiotici mutano l'ospite; caratteristiche, manovre, peculiarità e conoscenze di Morbo e ospite coesistono, ma in caso di incongruenze prevale il Morbo."
-            },
-            {
-                id: "phylum_ritornato",
-                keywords: ["ritornato", "anima", "oltremondo", "cadavere", "morto", "morte", "spettro", "vendetta", "non morto"],
-                text: "Regola Phylum Ritornato: Creature aberranti nate da errori che hanno permesso ad alcune anime di tornare nel piano dei vivi dall'Oltremondo."
-            },
-            {
-                id: "phylum_infuso",
-                keywords: ["infuso", "aevum", "ævum", "frammento", "mutato", "mutazione"],
-                text: "Regola Phylum Infuso: Creature nate o modificate dalla convivenza con i Frammenti dell'Ævum, spesso dotate di capacità affini all'alchimia."
-            },
-            {
-                id: "phylum_assemblato",
-                keywords: ["assemblato", "costrutto", "macchinario", "macchina", "automa", "memoria a liquido"],
-                text: "Regola Phylum Assemblato: Macchinari alimentati da Frammenti di Ævum; rarissimi esemplari con Memoria a liquido manifestano semi-coscienza legata al liquido che li muove."
-            },
-            {
-                id: "phylum_drago",
-                keywords: ["drago", "antico", "quiescenza", "scaglie"],
-                text: "Regola Phylum Drago: Creature antiche; in Quiescenza il corpo diventa casa del nuovo Drago che rinasce dalle sue carni."
-            },
-            {
-                id: "phylum_bestia",
-                keywords: ["bestia", "animal", "belva", "predator", "branco", "fauna", "selvatic", "feroc", "istint", "zann", "artigl", "pelliccia", "pium", "insett", "rettil", "mammifer", "aracnid", "crostace"],
-                text: "Regola Phylum Bestia: Creature invertebrate o vertebrate con vita solitaria o di branco, dagli animali comuni ai più singolari."
-            },
-            {
-                id: "phylum_civilizzato",
-                keywords: ["civilizzat", "umanoid", "comunità", "tribù", "clan", "villaggio", "città", "insediament", "attrezz", "utensil", "arma", "armi", "spada", "arco", "lancia", "bandit", "soldat", "guardia", "sacerdot", "artigian", "cultura", "linguaggi", "strategi", "tattic"],
-                text: "Regola Phylum Civilizzato: Creature evolute in comunità strutturate con conoscenze anche basilari e uso di attrezzi."
-            },
-            {
                 id: "terreno",
-                keywords: ["terren", "suol", "superfici", "habitat", "region", "ambient", "impervi", "instabil", "scivolos", "palud", "acqu", "fang","melm", "sabbie mobili", "ghiaccio", "neve", "rocc", "dirup", "burron", "foresta", "bosco", "deserto", "cava", "tunnel", "nuot", "scalar", "scavar", "volar"],
+                keywords: ["terreno impervio", "terreno instabile", "terreno scivoloso", "palude", "sabbi", "nuotare", "scalare", "scavare", "volare"],
                 text: "Movimento e Terreno: Eventuali movimenti speciali includono Nuotare, Scalare, Scavare, Volare."
             },
             {
                 id: "grapple_control",
-                keywords: ["lotta", "afferr", "trascin", "tratten", "prono", "sbilanc", "immobiliz", "art", "appendic"],
+                keywords: ["lotta", "afferrare", "trascinare", "trattenuto", "prono", "sbilanciare", "immobilizzare", "appendici", "tentacoli"],
                 text: "Lotta: Le creature che possiedono arti superiori o appendici per afferrare e lottare possono presentare MANOVRA [LOTTA] ed essere in una situazione di lotta corpo a corpo. Durante una situazione di lotta la creatura può trascinare l'avversario, attaccarlo con armi leggere o naturali o usare specifiche manovre in base alle sue caratteristiche morfologiche (es. lanciarlo, ferirlo, applicargli una condizione, effettuare un attacco speciale)."
             },
             {
-                id: "indebolimento",
-                keywords: ["indeboliment", "danno", "danni", "attacc", "ferit", "sanguin", "emorrag", "tagli", "squarc", "termic", "ustion", "fuoc", "calor", "gel", "ghiacci", "fredd", "malatti", "morbo", "contagi", "infezion", "pest", "putrid", "avvelenament", "velen", "tossic", "corrosiv", "acid", "esaust", "sfinit", "stanc", "affatic", "fiacc"],
-                text: "Tipi di Indebolimento: In base alle particolarità di una creatura essa presenterà uno o più tipi di indebolimento nei suoi attacchi che causano danno. Ferita, Termico, Malattia, Avvelenamento, Esausto."
-            },
-            {
                 id: "sensi",
-                keywords: ["sens", "vision", "vista", "occh", "veder", "oscur", "buio", "notturn", "crepuscol", "termic", "calor", "infraross", "ciec", "ricettor", "ecolocalizz", "sonar", "udit", "olfatt", "telluric", "vibrazion", "suol", "terren", "rocc", "scavar", "sotterrane"],
+                keywords: ["visione notturna", "visione termica", "vista cieca", "percezione tellurica", "ecolocalizzazione", "vibrazioni", "oscurità", "buio", "notte"],
                 text: "Tipi di sensi: In base alle particolarità di una creatura essa presenterà uno o più tipi di sensi: Visione Notturna, Visione Termica, Vista Cieca (mediante particolari ricettori), Percezione Tellurica (captazione delle vibrazioni)."
             },
             {
                 id: "armor_rule",
-                keywords: ["armatur", "corazz", "scudo", "piastr", "carapace", "guscio"],
+                keywords: ["armatura", "corazza", "scudo", "piastre", "carapace", "guscio"],
                 text: "Armatura e Punti Resistenza: Se la creatura ha pezzi d'armatura che aumentano i PR, indica il valore totale e tra parentesi l'armatura e il valore da sottrarre al totale nel caso in cui l'armatura venga spezzata."
             }
         ]

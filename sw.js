@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aevum-gestore-v6-1';
+const CACHE_NAME = 'aevum-gestore-v7-1';
 const ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,8 @@ const ASSETS = [
   './js/storage.js',
   './js/pg-sheet.js',
   './js/creature-sheet.js',
-  './js/app.js'
+  './js/app.js',
+  './js/png-sheet.js'
 ];
 
 self.addEventListener('install', (event) => {

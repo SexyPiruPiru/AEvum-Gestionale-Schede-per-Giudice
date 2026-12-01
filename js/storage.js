@@ -1,6 +1,7 @@
 window.AevumStorage = {
     CHARS_KEY: "aevum_chars",
     CREATURES_KEY: "aevum_creatures",
+    DRAFTS_KEY: "aevum_recovery_drafts",
     SEED_FLAG_KEY: "aevum_bestiary_seeded_v1",
 
     initDefaults() {
@@ -85,6 +86,100 @@ window.AevumStorage = {
             const list = this.getCharacters().filter((c) => c.id !== id);
             this.saveCharacters(list);
         }
+    },
+
+    getRecoveryDrafts() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem(this.DRAFTS_KEY) || "{}");
+            return parsed && typeof parsed === "object" ? parsed : {};
+        } catch {
+            return {};
+        }
+    },
+
+    saveRecoveryDraft(tabId, entry) {
+        if (!tabId || !entry) return;
+        try {
+            const drafts = this.getRecoveryDrafts();
+            drafts[tabId] = {
+                ...entry,
+                updatedAt: Date.now()
+            };
+            localStorage.setItem(this.DRAFTS_KEY, JSON.stringify(drafts));
+        } catch (err) {
+            console.warn("Salvataggio bozza di recupero non riuscito:", err);
+        }
+    },
+
+    removeRecoveryDraft(tabId) {
+        if (!tabId) return;
+        try {
+            const drafts = this.getRecoveryDrafts();
+            if (tabId in drafts) {
+                delete drafts[tabId];
+                localStorage.setItem(this.DRAFTS_KEY, JSON.stringify(drafts));
+            }
+        } catch (err) {
+            console.warn("Rimozione bozza di recupero non riuscita:", err);
+        }
+    },
+
+    clearAllRecoveryDrafts() {
+        try {
+            localStorage.removeItem(this.DRAFTS_KEY);
+        } catch (err) {
+            console.warn("Pulizia bozze di recupero non riuscita:", err);
+        }
+    },
+
+    compressImageFile(file, { maxSide = 640, quality = 0.82 } = {}) {
+        return new Promise((resolve) => {
+            if (!file) {
+                resolve("");
+                return;
+            }
+            const reader = new FileReader();
+            reader.onerror = () => resolve("");
+            reader.onload = (ev) => {
+                const rawDataUrl = ev.target.result || "";
+                const img = new Image();
+                img.onerror = () => resolve(rawDataUrl);
+                img.onload = () => {
+                    try {
+                        let { width, height } = img;
+                        if (width > maxSide || height > maxSide) {
+                            if (width >= height) {
+                                height = Math.round((height * maxSide) / width);
+                                width = maxSide;
+                            } else {
+                                width = Math.round((width * maxSide) / height);
+                                height = maxSide;
+                            }
+                        }
+
+                        const canvas = document.createElement("canvas");
+                        canvas.width = Math.max(1, width);
+                        canvas.height = Math.max(1, height);
+                        const ctx = canvas.getContext("2d");
+                        if (!ctx) {
+                            resolve(rawDataUrl);
+                            return;
+                        }
+
+                        ctx.fillStyle = "#14161a";
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                        const compressed = canvas.toDataURL("image/jpeg", quality);
+                        resolve(compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+                    } catch {
+                        resolve(rawDataUrl);
+                    }
+                };
+                img.src = rawDataUrl;
+            };
+            reader.readAsDataURL(file);
+        });
     },
 
     downloadJson(data, filename) {

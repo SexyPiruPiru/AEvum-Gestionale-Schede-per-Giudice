@@ -13,10 +13,9 @@ window.AevumPgSheet = {
         return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     },
 
+    // In render(container, draftData, isSavedInDb, isDirty) — sostituisci le righe 16-47 con:
     render(container, draftData, isSavedInDb, isDirty) {
-        const roleType = draftData.entityType === "pg" ? "pg" : "png";
-        const roleLabel = roleType === "pg" ? "PG" : "PNG";
-        const titleName = (draftData.name && draftData.name.trim()) ? draftData.name.trim() : `Nuovo ${roleLabel}`;
+        const titleName = (draftData.name && draftData.name.trim()) ? draftData.name.trim() : "Nuovo PG";
 
         const speciesOpts = window.AevumData.SPECIES_LIST.map((s) => `<option value="${s}">${s}</option>`).join("");
         const originOpts = window.AevumData.ORIGINS_LIST.map((o) => `<option value="${this.escAttr(o)}">${this.escHtml(o)}</option>`).join("");
@@ -26,20 +25,13 @@ window.AevumPgSheet = {
         container.innerHTML = `
             <div class="sheet-header-bar">
                 <h2 class="sheet-header-title">
-                    <span class="cat-badge ${roleType}" id="pgRoleBadge">${roleLabel}</span>
+                    <span class="cat-badge pg" id="pgRoleBadge">PG</span>
                     <span id="sheetTitleText">${this.escHtml(titleName)}</span>
                     <span class="status-badge ${isDirty ? "unsaved" : (isSavedInDb ? "saved" : "")}" id="saveStatusBadge">
                         ${isDirty ? "Modifiche non salvate" : (isSavedInDb ? "Salvato" : "Bozza")}
                     </span>
                 </h2>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                    <div class="field-group">
-                        <label for="pg_entity_type">Categoria:</label>
-                        <select id="pg_entity_type" onchange="AevumPgSheet.changeRoleType(this.value)">
-                            <option value="pg" ${roleType === "pg" ? "selected" : ""}>PG (Giocatore)</option>
-                            <option value="png" ${roleType === "png" ? "selected" : ""}>PNG (Non Giocante)</option>
-                        </select>
-                    </div>
                     <button type="button" class="btn btn-danger btn-sm" onclick="AevumApp.requestDeleteActive()">🗑 Elimina</button>
                     <button type="button" class="btn btn-success btn-sm" onclick="AevumApp.saveActiveTab()">💾 Salva Scheda</button>
                 </div>
@@ -229,7 +221,7 @@ window.AevumPgSheet = {
                         <span>Elenco Maestrie</span>
                         <span class="mono" style="font-size:12px;">Totale Costo: <span id="masterySum" style="color:var(--accent-aether);">0</span></span>
                     </h4>
-                    <div id="masteryList"></div>
+                    <div id="masteryList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:10px; align-items:stretch;"></div>
                     <button type="button" class="btn btn-sm" style="width:100%; margin-top:6px;" onclick="AevumPgSheet.addMasteryRow(); AevumPgSheet.edited();">+ Aggiungi Maestria</button>
                 </div>
             </div>
@@ -246,43 +238,41 @@ window.AevumPgSheet = {
                     </div>
                 </div>
 
-                <div class="two-col-grid">
-                    <div class="card-box" style="margin-bottom:0;">
-                        <h4>
-                            <span>Borsa dei Reagenti</span>
-                            <span class="mono" style="font-size:11.5px; display:flex; align-items:center; gap:5px;">
-                                Cap: <span id="reagentSum" style="color:var(--accent-aether);">0</span> /
-                                <select id="reagentMaxCap_select" style="padding:2px 4px; font-size:11.5px;" onchange="AevumPgSheet.toggleCustom('reagentCap'); AevumPgSheet.edited();">
-                                    <option value="10">10</option>
-                                    <option value="20">20</option>
-                                    <option value="30">30</option>
-                                    <option value="custom">Custom</option>
-                                </select>
-                                <input type="number" id="reagentMaxCap_custom" style="width:52px; padding:2px 4px; display:none;" oninput="AevumPgSheet.edited()">
-                            </span>
-                        </h4>
-                        <div id="reagentsList"></div>
-                        <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px;" onclick="AevumPgSheet.addReagentRow(); AevumPgSheet.edited();">+ Reagente</button>
-                    </div>
+                <div class="card-box" style="margin-bottom:12px;">
+                    <h4>
+                        <span>Borsa dei Reagenti</span>
+                        <span class="mono" style="font-size:11.5px; display:flex; align-items:center; gap:5px;">
+                            Cap: <span id="reagentSum" style="color:var(--accent-aether);">0</span> /
+                            <select id="reagentMaxCap_select" style="padding:2px 4px; font-size:11.5px;" onchange="AevumPgSheet.toggleCustom('reagentCap'); AevumPgSheet.edited();">
+                                <option value="10">10</option>
+                                <option value="20">20</option>
+                                <option value="30">30</option>
+                                <option value="custom">Custom</option>
+                            </select>
+                            <input type="number" id="reagentMaxCap_custom" style="width:52px; padding:2px 4px; display:none;" oninput="AevumPgSheet.edited()">
+                        </span>
+                    </h4>
+                    <div id="reagentsList" class="ammo-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:8px;"></div>
+                    <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px;" onclick="AevumPgSheet.addReagentRow(); AevumPgSheet.edited();">+ Reagente</button>
+                </div>
 
-                    <div class="card-box" style="margin-bottom:0;">
-                        <h4>Artifici</h4>
-                        <div class="row">
-                            <div class="field-group">
-                                <label>Linea di Sangue:</label>
-                                <select id="artifice_bloodline" onchange="AevumPgSheet.edited()">
-                                    <option value="-">- Seleziona -</option>
-                                    ${bloodOpts}
-                                </select>
-                            </div>
-                            <div class="field-group">
-                                <label>Sicuri LV.:</label>
-                                <input type="text" id="artifice_safe_lv" class="mono-input" style="width:52px; text-align:center;" oninput="AevumPgSheet.edited()">
-                            </div>
+                <div class="card-box" style="margin-bottom:0;">
+                    <h4>Artifici</h4>
+                    <div class="row">
+                        <div class="field-group">
+                            <label>Linea di Sangue:</label>
+                            <select id="artifice_bloodline" onchange="AevumPgSheet.edited()">
+                                <option value="-">- Seleziona -</option>
+                                ${bloodOpts}
+                            </select>
                         </div>
-                        <div id="artificesList"></div>
-                        <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px;" onclick="AevumPgSheet.addArtificeRow(); AevumPgSheet.edited();">+ Artificio</button>
+                        <div class="field-group">
+                            <label>Sicuri LV.:</label>
+                            <input type="text" id="artifice_safe_lv" class="mono-input" style="width:52px; text-align:center;" oninput="AevumPgSheet.edited()">
+                        </div>
                     </div>
+                    <div id="artificesList" class="artifices-tiles-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; align-items:start;"></div>
+                    <button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="AevumPgSheet.openArtificeModal(null);">+ Aggiungi Artificio</button>
                 </div>
             </div>
 
@@ -482,16 +472,6 @@ window.AevumPgSheet = {
         }
     },
 
-    changeRoleType(newType) {
-        const badge = document.getElementById("pgRoleBadge");
-        if (badge) {
-            badge.className = `cat-badge ${newType}`;
-            badge.textContent = newType === "pg" ? "PG" : "PNG";
-        }
-        window.AevumApp.updateActiveTabEntityType(newType);
-        this.edited();
-    },
-
     toggleCustom(kind) {
         if (kind === "species") {
             document.getElementById("species_custom").style.display =
@@ -515,16 +495,14 @@ window.AevumPgSheet = {
         document.getElementById("cloakAccContainer").style.display = type === "Cappa" ? "flex" : "none";
     },
 
-    handlePortrait(e) {
-        const file = e.target.files[0];
+    async handlePortrait(e) {
+        const file = e.target.files && e.target.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-            this.portraitBase64 = ev.target.result;
-            this.updatePortraitUI();
-            this.edited();
-        };
-        reader.readAsDataURL(file);
+        const compressed = await window.AevumStorage.compressImageFile(file, { maxSide: 640, quality: 0.82 });
+        if (!compressed) return;
+        this.portraitBase64 = compressed;
+        this.updatePortraitUI();
+        this.edited();
     },
 
     removePortrait() {
@@ -673,10 +651,38 @@ window.AevumPgSheet = {
         }
     },
 
-    addMasteryRow(type = "Manovra", name = "", cost = "", effect = "") {
+    MASTERY_PATHS: [
+        "Via della Sapienza",
+        "Via dell'Autorevolezza",
+        "Via del Maglio e dell'Incudine",
+        "Via dell'Ultimo Baluardo",
+        "Via del Maestro d'Armi",
+        "Via del Duellante",
+        "Via della Lama Leggera",
+        "Via della Furia",
+        "Via della Guardia di Lancia",
+        "Via del Tiratore",
+        "Via del Sangue e della Polvere",
+        "Via del Cavaliere",
+        "Via della Sentinella",
+        "Via dell'Avventuriero"
+    ],
+
+    addMasteryRow(type = "Manovra", name = "", cost = "", effect = "", path = "") {
         const container = document.getElementById("masteryList");
         const card = document.createElement("div");
         card.className = "sub-card mastery-card";
+        card.style.margin = "0";
+        card.style.display = "flex";
+        card.style.flexDirection = "column";
+        card.style.gap = "8px";
+        const isKnownPath = this.MASTERY_PATHS.includes(path);
+        const pathOptions = this.MASTERY_PATHS.map((p) =>
+            `<option value="${this.escAttr(p)}" ${path === p ? "selected" : ""}>${this.escHtml(p)}</option>`
+        ).join("");
+        const legacyOption = (!isKnownPath && path)
+            ? `<option value="${this.escAttr(path)}" selected>${this.escHtml(path)}</option>`
+            : "";
         card.innerHTML = `
             <div class="sub-card-top">
                 <select class="mastery-type" onchange="AevumPgSheet.edited()">
@@ -692,6 +698,14 @@ window.AevumPgSheet = {
                     <input type="number" class="mastery-cost mono-input" placeholder="0" value="${this.escAttr(cost)}" style="width:58px; text-align:center;" oninput="AevumPgSheet.calcMasterySum(); AevumPgSheet.edited();">
                 </div>
                 <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.mastery-card').remove(); AevumPgSheet.calcMasterySum(); AevumPgSheet.edited();">🗑</button>
+            </div>
+            <div class="field-group" style="margin:0;">
+                <label>Via:</label>
+                <select class="mastery-path" style="flex:1;" onchange="AevumPgSheet.edited()">
+                    <option value="" ${!path ? "selected" : ""}>- Seleziona Via -</option>
+                    ${pathOptions}
+                    ${legacyOption}
+                </select>
             </div>
             <textarea class="mastery-effect" rows="2" placeholder="Descrizione effetto..." oninput="AevumPgSheet.edited()">${this.escHtml(effect)}</textarea>
         `;
@@ -730,27 +744,330 @@ window.AevumPgSheet = {
         if (el) el.textContent = total;
     },
 
-    addArtificeRow(name = "", level = "", reagents = "", isHidden = false) {
-        const container = document.getElementById("artificesList");
-        const div = document.createElement("div");
-        div.className = "dynamic-row";
-        div.dataset.hidden = isHidden ? "true" : "false";
-        div.innerHTML = `
-            <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove(); AevumPgSheet.edited();">🗑</button>
-            <button type="button" class="eye-toggle-btn ${isHidden ? "hidden-state" : ""}" onclick="AevumPgSheet.toggleArtificeEye(this)">${isHidden ? "👁️‍🗨️" : "👁️"}</button>
-            <input type="text" placeholder="Artificio" value="${this.escAttr(name)}" style="flex:1.4;" oninput="AevumPgSheet.edited()">
-            <input type="text" placeholder="Liv." value="${this.escAttr(level)}" class="mono-input" style="width:48px; text-align:center;" oninput="AevumPgSheet.edited()">
-            <input type="text" placeholder="Reagenti" value="${this.escAttr(reagents)}" style="flex:1;" oninput="AevumPgSheet.edited()">
-        `;
-        container.appendChild(div);
+    artificesData: [],
+    _artificeModalState: null,
+
+    artificeIconImg(filename, alt = "", size = 14) {
+        const src = encodeURI(`icons/assets/${filename}`);
+        return `<img src="${src}" alt="${this.escAttr(alt)}" style="width:${size}px; height:${size}px; object-fit:contain; display:inline-block; vertical-align:middle; flex-shrink:0;">`;
     },
 
-    toggleArtificeEye(btn) {
-        const row = btn.parentElement;
-        const nextHidden = row.dataset.hidden !== "true";
-        row.dataset.hidden = nextHidden ? "true" : "false";
-        btn.textContent = nextHidden ? "👁️‍🗨️" : "👁️";
-        btn.classList.toggle("hidden-state", nextHidden);
+    normalizeArtifice(raw = {}) {
+        const increments = Array.isArray(raw.increments)
+            ? raw.increments.map((inc) => ({
+                cost: String((inc && inc.cost) || "").trim(),
+                effect: String((inc && inc.effect) || "")
+            })).filter((inc) => inc.cost || inc.effect.trim())
+            : [];
+
+        if (!increments.length && raw.alchemical_increment && String(raw.alchemical_increment).trim()) {
+            increments.push({
+                cost: "",
+                effect: String(raw.alchemical_increment).trim()
+            });
+        }
+
+        return {
+            id: raw.id || ("art_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
+            name: String(raw.name || "").trim(),
+            level: String(raw.level || "").trim(),
+            creation_time: String(raw.creation_time || "").trim(),
+            manifestation: String(raw.manifestation || "").trim(),
+            exhaustion: String(raw.exhaustion || "").trim(),
+            catalyst: String(raw.catalyst || "").trim(),
+            reagents: String(raw.reagents || "").trim(),
+            special_type: String(raw.special_type || "none"),
+            is_concealed: Boolean(raw.is_concealed),
+            container: String(raw.container || "").trim(),
+            description: String(raw.description || ""),
+            increments
+        };
+    },
+
+    renderArtificesList() {
+        const container = document.getElementById("artificesList");
+        if (!container) return;
+
+        if (!Array.isArray(this.artificesData) || this.artificesData.length === 0) {
+            container.innerHTML = `<div style="grid-column:1 / -1; padding:12px; border:1px dashed var(--border); border-radius:var(--radius-sm); color:var(--text-muted); font-size:12.5px; text-align:center;">Nessun artificio registrato. Clicca su <strong>+ Aggiungi Artificio</strong> per compilarne uno.</div>`;
+            return;
+        }
+
+        const iconBadge = (filename, label) =>
+            `<span title="${this.escAttr(label)}" style="display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:4px; background:rgba(15,23,42,0.72); border:1px solid rgba(255,255,255,0.1); flex-shrink:0;">${this.artificeIconImg(filename, label, 13)}</span>`;
+
+        container.innerHTML = this.artificesData.map((art, idx) => {
+            const item = this.normalizeArtifice(art);
+            const specialTag = item.special_type === "special_reagent"
+                ? `<span style="display:inline-flex; align-items:center; gap:5px; font-size:10.5px; padding:2px 7px; border-radius:999px; background:rgba(168,85,247,0.18); color:#d8b4fe; border:1px solid rgba(168,85,247,0.35);">${this.artificeIconImg("reagente speciale.svg", "Reagente Speciale", 12)} Reagente Speciale</span>`
+                : (item.special_type === "artifact"
+                    ? `<span style="display:inline-flex; align-items:center; gap:5px; font-size:10.5px; padding:2px 7px; border-radius:999px; background:rgba(245,158,11,0.18); color:#fcd34d; border:1px solid rgba(245,158,11,0.35);">${this.artificeIconImg("artefatto.svg", "Artefatto", 12)} Artefatto</span>`
+                    : "");
+            const concealedTag = item.is_concealed
+                ? `<span style="display:inline-flex; align-items:center; gap:5px; font-size:10.5px; padding:2px 7px; border-radius:999px; background:rgba(56,189,248,0.16); color:#7dd3fc; border:1px solid rgba(56,189,248,0.32);">${this.artificeIconImg("artifici celati.svg", "Artificio Celato", 12)} Celato</span>`
+                : "";
+
+            const metaRows = [
+                { icon: "tempo di creazione.svg", label: "Tempo di Creazione", val: item.creation_time || "—" },
+                { icon: "manifestazione.svg", label: "Manifestazione", val: item.manifestation || "—" },
+                { icon: "esaurimento.svg", label: "Esaurimento", val: item.exhaustion || "—" },
+                { icon: "catalizzatore.svg", label: "Catalizzatore (PC/PM)", val: item.catalyst || "—" },
+                { icon: "reagenti alchemici.svg", label: "Reagenti Alchemici", val: item.reagents || "—" },
+                { icon: "contenitore.svg", label: "Contenitore", val: item.container || "—" }
+            ];
+
+            const incrementsHtml = item.increments.length
+                ? `<div style="margin-top:10px; padding-top:9px; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:6px;">
+                    ${item.increments.map((inc) => `
+                        <div style="background:rgba(255,255,255,0.025); border-left:3px solid var(--accent-gold, #d4af37); padding:7px 10px; border-radius:0 6px 6px 0;">
+                            <div style="font-size:11px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:var(--accent-gold, #d4af37); margin-bottom:2px;">
+                                Incremento Alchemico${inc.cost ? ` · Costo: <span class="mono">${this.escHtml(inc.cost)}</span>` : ""}
+                            </div>
+                            ${inc.effect ? `<div style="font-size:12.5px; line-height:1.45; color:var(--text-primary); white-space:pre-line;">${this.escHtml(inc.effect)}</div>` : ""}
+                        </div>
+                    `).join("")}
+                   </div>`
+                : "";
+
+            return `
+                <div class="artifice-tile" data-art-index="${idx}" style="background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-sm, 8px); padding:12px; margin:0;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0;">
+                            <strong style="font-size:14.5px; color:var(--text-primary);">${this.escHtml(item.name || "Artificio senza nome")}</strong>
+                            ${item.level ? `<span class="mono" style="font-size:11px; padding:2px 7px; border-radius:5px; background:var(--bg-slate); border:1px solid var(--border); color:var(--accent-aether);">LV. ${this.escHtml(item.level)}</span>` : ""}
+                            ${specialTag}
+                            ${concealedTag}
+                        </div>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="AevumPgSheet.openArtificeModal(${idx})">✏️ Modifica</button>
+                            <button type="button" class="btn btn-danger btn-sm" title="Elimina artificio" onclick="AevumPgSheet.deleteArtifice(${idx})">🗑</button>
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 12px; align-items:center; margin-top:9px; font-size:12px;">
+                        ${metaRows.map((m) => `
+                            <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+                                ${iconBadge(m.icon, m.label)}
+                                <div style="min-width:0; line-height:1.35; display:flex; align-items:baseline; gap:4px; flex-wrap:wrap;">
+                                    <span style="color:var(--text-muted); font-size:11px;">:</span>
+                                    <span style="color:var(--text-primary); font-weight:500; word-break:break-word;">${this.escHtml(m.val)}</span>
+                                </div>
+                            </div>
+                        `).join("")}
+                    </div>
+
+                    ${item.description ? `
+                        <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border-subtle); font-size:12.5px; line-height:1.5; color:var(--text-primary); white-space:pre-line;">
+                            ${this.escHtml(item.description)}
+                        </div>
+                    ` : ""}
+
+                    ${incrementsHtml}
+                </div>
+            `;
+        }).join("");
+    },
+
+    deleteArtifice(idx) {
+        if (idx < 0 || idx >= this.artificesData.length) return;
+        this.artificesData.splice(idx, 1);
+        this.renderArtificesList();
+        this.edited();
+    },
+
+    //<option value="Manovra [Alchimia]">   per aggiungere opzioni
+    openArtificeModal(editIdx = null) {
+        const existingModal = document.getElementById("artificeEditorModal");
+        if (existingModal) existingModal.remove();
+
+        const isEdit = typeof editIdx === "number" && editIdx >= 0 && editIdx < this.artificesData.length;
+        const base = isEdit ? this.normalizeArtifice(this.artificesData[editIdx]) : this.normalizeArtifice({});
+
+        this._artificeModalState = {
+            editIdx: isEdit ? editIdx : null,
+            increments: base.increments.length ? base.increments.map((x) => ({ ...x })) : []
+        };
+
+        const modal = document.createElement("div");
+        modal.id = "artificeEditorModal";
+        modal.className = "confirm-backdrop open";
+        modal.style.cssText = "position:fixed; inset:0; background:rgba(0,0,0,0.72); display:flex; align-items:center; justify-content:center; z-index:9999; padding:14px; overflow-y:auto;";
+
+        modal.innerHTML = `
+            <div style="background:var(--bg-card, #1b1e24); color:var(--text-primary, #f3f4f6); border:1px solid var(--border, rgba(255,255,255,0.16)); border-radius:10px; width:100%; max-width:680px; max-height:90vh; overflow-y:auto; padding:16px; box-shadow:0 18px 45px rgba(0,0,0,0.55);">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding-bottom:10px; border-bottom:1px solid var(--border-subtle, rgba(255,255,255,0.1)); margin-bottom:12px;">
+                    <h3 style="margin:0; font-size:16px;">${isEdit ? "Modifica Artificio" : "Nuovo Artificio"}</h3>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="AevumPgSheet.closeArtificeModal()">✕</button>
+                </div>
+
+                <datalist id="artCreationTimeOpts">
+                </datalist>
+                <datalist id="artManifestationOpts">
+                </datalist>
+                <datalist id="artExhaustionOpts">
+                </datalist>
+                <datalist id="artCatalystOpts">
+                </datalist>
+
+                <div style="display:flex; flex-direction:column; gap:12px;">
+                    <div style="display:flex; align-items:center; gap:10px; width:100%;">
+                        <div style="display:flex; align-items:center; gap:6px; flex:1 1 auto; min-width:0;">
+                            <label for="artModalName" style="flex-shrink:0; margin:0;">Nome:</label>
+                            <input type="text" id="artModalName" placeholder="" value="${this.escAttr(base.name)}" style="flex:1 1 auto; min-width:0; width:100%;">
+                        </div>
+
+                        <div style="display:flex; align-items:center; gap:6px; flex:0 0 auto;">
+                            <label for="artModalLevel" style="flex-shrink:0; margin:0;">Livello:</label>
+                            <input type="text" id="artModalLevel" class="mono-input" placeholder="" value="${this.escAttr(base.level)}" style="width:42px; min-width:0; text-align:center;">
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(195px, 1fr)); gap:12px;">
+                        <div class="field-group" style="margin:0;">
+                            <label style="display:inline-flex; align-items:center; gap:5px;">${this.artificeIconImg("tempo di creazione.svg", "", 13)} Tempo di Creazione:</label>
+                            <input type="text" id="artModalCreationTime" list="artCreationTimeOpts" placeholder="" value="${this.escAttr(base.creation_time)}">
+                        </div>
+                        <div class="field-group" style="margin:0;">
+                            <label style="display:inline-flex; align-items:center; gap:5px;">${this.artificeIconImg("manifestazione.svg", "", 13)} Manifestazione:</label>
+                            <input type="text" id="artModalManifestation" list="artManifestationOpts" placeholder="" value="${this.escAttr(base.manifestation)}">
+                        </div>
+                        <div class="field-group" style="margin:0;">
+                            <label style="display:inline-flex; align-items:center; gap:5px;">${this.artificeIconImg("esaurimento.svg", "", 13)} Esaurimento:</label>
+                            <input type="text" id="artModalExhaustion" list="artExhaustionOpts" placeholder="" value="${this.escAttr(base.exhaustion)}">
+                        </div>
+                        <div class="field-group" style="margin:0;">
+                            <label style="display:inline-flex; align-items:center; gap:5px;">${this.artificeIconImg("catalizzatore.svg", "", 13)} Catalizzatore (PC / PM):</label>
+                            <input type="text" id="artModalCatalyst" list="artCatalystOpts" class="mono-input" placeholder="" value="${this.escAttr(base.catalyst)}">
+                        </div>
+                        <div class="field-group" style="margin:0;">
+                            <label style="display:inline-flex; align-items:center; gap:5px;">${this.artificeIconImg("reagenti alchemici.svg", "", 13)} Reagenti Alchemici:</label>
+                            <input type="text" id="artModalReagents" placeholder="" value="${this.escAttr(base.reagents)}">
+                        </div>
+                        <div class="field-group" style="margin:0;">
+                            <label style="display:inline-flex; align-items:center; gap:5px;">${this.artificeIconImg("contenitore.svg", "", 13)} Contenitore:</label>
+                            <input type="text" id="artModalContainer" placeholder="" value="${this.escAttr(base.container)}">
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; padding:8px 10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); border-radius:6px; font-size:12px;">
+                        <div class="field-group" style="margin:0;">
+                            <label>Speciale:</label>
+                            <select id="artModalSpecialType">
+                                <option value="none" ${base.special_type === "none" ? "selected" : ""}>Standard</option>
+                                <option value="special_reagent" ${base.special_type === "special_reagent" ? "selected" : ""}>Reagente Speciale</option>
+                                <option value="artifact" ${base.special_type === "artifact" ? "selected" : ""}>Artefatto</option>
+                            </select>
+                        </div>
+                        <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; margin-left:auto;">
+                            <input type="checkbox" id="artModalConcealed" ${base.is_concealed ? "checked" : ""}>
+                            <span style="display:inline-flex; align-items:center; gap:5px;">${this.artificeIconImg("artifici celati.svg", "", 13)} Artificio Celato</span>
+                        </label>
+                    </div>
+
+                    <div class="field-group" style="margin:0;">
+                        <label>Descrizione Effetto:</label>
+                        <textarea id="artModalDescription" rows="4" placeholder="">${this.escHtml(base.description)}</textarea>
+                    </div>
+
+                    <div style="border-top:1px solid var(--border-subtle); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <strong style="font-size:13px; color:var(--accent-gold, #d4af37);">Incremento Alchemico</strong>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="AevumPgSheet.addArtificeModalIncrement()">+ Incremento</button>
+                        </div>
+                        <div id="artModalIncrementsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px; padding-top:12px; border-top:1px solid var(--border-subtle);">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="AevumPgSheet.closeArtificeModal()">Annulla</button>
+                    <button type="button" class="btn btn-success btn-sm" onclick="AevumPgSheet.saveArtificeFromModal()">💾 Conferma Artificio</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+        this.renderArtificeModalIncrements();
+    },
+
+    renderArtificeModalIncrements() {
+        const list = document.getElementById("artModalIncrementsList");
+        if (!list || !this._artificeModalState) return;
+        const items = this._artificeModalState.increments;
+        if (!items.length) {
+            list.innerHTML = `<div style="font-size:12px; color:var(--text-muted);">Nessun incremento alchemico aggiunto.</div>`;
+            return;
+        }
+        list.innerHTML = items.map((inc, idx) => `
+            <div style="border:1px solid var(--border); border-radius:6px; padding:8px; background:rgba(255,255,255,0.02); display:flex; flex-direction:column; gap:6px;">
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="text" class="mono-input" placeholder="Costo" value="${this.escAttr(inc.cost || "")}" style="width:150px;" oninput="AevumPgSheet._artificeModalState.increments[${idx}].cost = this.value">
+                    <span style="font-size:11.5px; color:var(--text-muted); flex:1;">Incremento #${idx + 1}</span>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="AevumPgSheet.removeArtificeModalIncrement(${idx})">🗑</button>
+                </div>
+                <textarea rows="2" placeholder="Effetto dell'incremento alchemico" oninput="AevumPgSheet._artificeModalState.increments[${idx}].effect = this.value">${this.escHtml(inc.effect || "")}</textarea>
+            </div>
+        `).join("");
+    },
+
+    addArtificeModalIncrement() {
+        if (!this._artificeModalState) return;
+        this._artificeModalState.increments.push({ cost: "", effect: "" });
+        this.renderArtificeModalIncrements();
+    },
+
+    removeArtificeModalIncrement(idx) {
+        if (!this._artificeModalState) return;
+        this._artificeModalState.increments.splice(idx, 1);
+        this.renderArtificeModalIncrements();
+    },
+
+    closeArtificeModal() {
+        const modal = document.getElementById("artificeEditorModal");
+        if (modal) modal.remove();
+        this._artificeModalState = null;
+    },
+
+    saveArtificeFromModal() {
+        const name = (document.getElementById("artModalName")?.value || "").trim();
+        if (!name) {
+            if (window.AevumApp) window.AevumApp.showToast("Inserisci il nome dell'artificio.", "error");
+            return;
+        }
+
+        const incList = (this._artificeModalState && Array.isArray(this._artificeModalState.increments))
+            ? this._artificeModalState.increments
+                .map((x) => ({ cost: String(x.cost || "").trim(), effect: String(x.effect || "").trim() }))
+                .filter((x) => x.cost || x.effect)
+            : [];
+
+        const prevId = (this._artificeModalState && typeof this._artificeModalState.editIdx === "number" && this.artificesData[this._artificeModalState.editIdx])
+            ? this.artificesData[this._artificeModalState.editIdx].id
+            : null;
+
+        const record = this.normalizeArtifice({
+            id: prevId,
+            name,
+            level: document.getElementById("artModalLevel")?.value || "",
+            creation_time: document.getElementById("artModalCreationTime")?.value || "",
+            manifestation: document.getElementById("artModalManifestation")?.value || "",
+            exhaustion: document.getElementById("artModalExhaustion")?.value || "",
+            catalyst: document.getElementById("artModalCatalyst")?.value || "",
+            reagents: document.getElementById("artModalReagents")?.value || "",
+            container: document.getElementById("artModalContainer")?.value || "",
+            special_type: document.getElementById("artModalSpecialType")?.value || "none",
+            is_concealed: Boolean(document.getElementById("artModalConcealed")?.checked),
+            description: document.getElementById("artModalDescription")?.value || "",
+            increments: incList
+        });
+
+        if (this._artificeModalState && typeof this._artificeModalState.editIdx === "number") {
+            this.artificesData[this._artificeModalState.editIdx] = record;
+        } else {
+            this.artificesData.push(record);
+        }
+
+        this.closeArtificeModal();
+        this.renderArtificesList();
         this.edited();
     },
 
@@ -790,8 +1107,9 @@ window.AevumPgSheet = {
             const type = card.querySelector(".mastery-type").value;
             const name = card.querySelector(".mastery-name").value;
             const cost = card.querySelector(".mastery-cost").value;
+            const path = card.querySelector(".mastery-path")?.value || "";
             const effect = card.querySelector(".mastery-effect").value;
-            if (name || cost || effect) masteryList.push({ type, name, cost, effect });
+            if (name || cost || path || effect) masteryList.push({ type, name, cost, path, effect });
         });
 
         const sidePocketList = [];
@@ -812,22 +1130,13 @@ window.AevumPgSheet = {
             if (inputs[0].value || inputs[1].value) reagents.push({ name: inputs[0].value, qty: inputs[1].value });
         });
 
-        const artifices = [];
-        document.querySelectorAll("#artificesList .dynamic-row").forEach((row) => {
-            const inputs = row.querySelectorAll("input");
-            if (inputs[0].value || inputs[1].value || inputs[2].value) {
-                artifices.push({
-                    name: inputs[0].value,
-                    level: inputs[1].value,
-                    reagents: inputs[2].value,
-                    hidden: row.dataset.hidden === "true"
-                });
-            }
-        });
+        const artifices = (this.artificesData || [])
+            .map((a) => this.normalizeArtifice(a))
+            .filter((a) => a.name || a.description.trim() || a.reagents || a.increments.length > 0);
 
         return {
             id: existingId,
-            entityType: document.getElementById("pg_entity_type").value,
+            entityType: "pg",
             name: document.getElementById("name").value.trim(),
             portrait: this.portraitBase64,
             species_select: speciesSel,
@@ -1021,7 +1330,7 @@ window.AevumPgSheet = {
 
         const masteryCont = document.getElementById("masteryList");
         masteryCont.innerHTML = "";
-        if (d.mastery_list && d.mastery_list.length) d.mastery_list.forEach((m) => this.addMasteryRow(m.type, m.name, m.cost, m.effect));
+        if (d.mastery_list && d.mastery_list.length) d.mastery_list.forEach((m) => this.addMasteryRow(m.type, m.name, m.cost, m.effect, m.path || ""));
         else this.addMasteryRow();
 
         const sideCont = document.getElementById("sidePocketList");
@@ -1059,10 +1368,10 @@ window.AevumPgSheet = {
         if (d.reagents && d.reagents.length) d.reagents.forEach((r) => this.addReagentRow(r.name, r.qty));
         else this.addReagentRow();
 
-        const artCont = document.getElementById("artificesList");
-        artCont.innerHTML = "";
-        if (d.artifices && d.artifices.length) d.artifices.forEach((a) => this.addArtificeRow(a.name, a.level, a.reagents, a.hidden));
-        else this.addArtificeRow();
+        this.artificesData = Array.isArray(d.artifices)
+            ? d.artifices.map((a) => this.normalizeArtifice(a))
+            : [];
+        this.renderArtificesList();
 
         this.calcReagentsSum();
         this.calcMasterySum();

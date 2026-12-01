@@ -2,11 +2,14 @@ window.AevumApp = {
     openTabs: [],
     activeTabId: null,
     currentFilter: "all",
+    _draftSaveTimer: null,
+    _beforeUnloadBound: false,
 
     init() {
         window.AevumStorage.initDefaults();
         this.checkMobileUI();
         window.addEventListener("resize", () => this.checkMobileUI());
+        this.bindBeforeUnload();
 
         if ("serviceWorker" in navigator) {
             navigator.serviceWorker.register("./sw.js").catch((err) => {
@@ -15,6 +18,26 @@ window.AevumApp = {
         }
 
         this.renderSidebar();
+        this.bootstrapInitialState();
+    },
+
+    bindBeforeUnload() {
+        if (this._beforeUnloadBound) return;
+        this._beforeUnloadBound = true;
+        window.addEventListener("beforeunload", (e) => {
+            this.snapshotActiveTab();
+            const hasDirty = this.openTabs.some((t) => t.isDirty);
+            if (!hasDirty) return;
+            e.preventDefault();
+            e.returnValue = "";
+        });
+    },
+
+    async bootstrapInitialState() {
+        const draftsMap = window.AevumStorage.getRecoveryDrafts();
+        const draftEntries = Object.entries(draftsMap)
+            .filter(([, entry]) => entry && entry.draftData)
+            .sort((a, b) => (a[1].updatedAt || 0) - (b[1].updatedAt || 0));
 
         const all = window.AevumStorage.getAllEntities();
         if (all.length > 0) {
@@ -22,6 +45,57 @@ window.AevumApp = {
         } else {
             this.openNewTab("pg");
         }
+
+        if (draftEntries.length > 0) {
+            const count = draftEntries.length;
+            const choice = await this.openConfirmModal(
+                "Bozze non salvate rilevate",
+                `Sono state trovate ${count} ${count === 1 ? "bozza non salvata" : "bozze non salvate"} da una sessione precedente. Vuoi ripristinarle?`,
+                [
+                    { label: "Scarta bozze", value: "discard", cls: "btn-danger" },
+                    { label: "Ripristina", value: "restore", cls: "btn-success" }
+                ]
+            );
+
+            if (choice === "restore") {
+                draftEntries.forEach(([tabId, entry]) => {
+                    const resolvedType = entry.entityType || (entry.draftData && entry.draftData.entityType) || "pg";
+                    const restoredTab = {
+                        tabId,
+                        entityId: entry.entityId || (entry.draftData && entry.draftData.id) || ("ch_" + Date.now()),
+                        entityType: resolvedType,
+                        draftData: JSON.parse(JSON.stringify(entry.draftData)),
+                        isDirty: true
+                    };
+                    const existingIdx = this.openTabs.findIndex((t) => t.tabId === tabId || t.entityId === restoredTab.entityId);
+                    if (existingIdx >= 0) {
+                        this.openTabs[existingIdx] = restoredTab;
+                    } else {
+                        this.openTabs.push(restoredTab);
+                    }
+                    this.activeTabId = restoredTab.tabId;
+                });
+                this.renderActiveTabContent();
+                this.renderTabsBar();
+                this.showToast("Bozze ripristinate.", "info");
+            } else if (choice === "discard") {
+                window.AevumStorage.clearAllRecoveryDrafts();
+            }
+        }
+    },
+
+    scheduleRecoveryDraftSave(tab) {
+        if (!tab || !tab.isDirty) return;
+        if (this._draftSaveTimer) clearTimeout(this._draftSaveTimer);
+        const snapshot = {
+            tabId: tab.tabId,
+            entityId: tab.entityId,
+            entityType: tab.entityType,
+            draftData: JSON.parse(JSON.stringify(tab.draftData))
+        };
+        this._draftSaveTimer = setTimeout(() => {
+            window.AevumStorage.saveRecoveryDraft(snapshot.tabId, snapshot);
+        }, 350);
     },
 
     checkMobileUI() {
@@ -119,9 +193,18 @@ window.AevumApp = {
         if (!tab) return;
         if (tab.entityType === "creature") {
             tab.draftData = window.AevumCreatureSheet.collectData(tab.entityId);
+        } else if (tab.entityType === "png") {
+            tab.draftData = window.AevumPngSheet.collectData(tab.entityId);
         } else {
             tab.draftData = window.AevumPgSheet.collectData(tab.entityId);
-            tab.entityType = tab.draftData.entityType;
+        }
+        if (tab.isDirty) {
+            window.AevumStorage.saveRecoveryDraft(tab.tabId, {
+                tabId: tab.tabId,
+                entityId: tab.entityId,
+                entityType: tab.entityType,
+                draftData: JSON.parse(JSON.stringify(tab.draftData))
+            });
         }
     },
 
@@ -130,6 +213,7 @@ window.AevumApp = {
         if (!tab) return;
         tab.isDirty = true;
         this.snapshotActiveTab();
+        this.scheduleRecoveryDraftSave(tab);
 
         const liveName = (tab.draftData.name && tab.draftData.name.trim())
             ? tab.draftData.name.trim()
@@ -168,6 +252,8 @@ window.AevumApp = {
 
         if (tab.entityType === "creature") {
             window.AevumCreatureSheet.render(main, tab.draftData, isSavedInDb, tab.isDirty);
+        } else if (tab.entityType === "png") {
+            window.AevumPngSheet.render(main, tab.draftData, isSavedInDb, tab.isDirty);
         } else {
             window.AevumPgSheet.render(main, tab.draftData, isSavedInDb, tab.isDirty);
         }
@@ -288,6 +374,7 @@ window.AevumApp = {
             if (res !== "discard") return;
         }
 
+        window.AevumStorage.removeRecoveryDraft(tab.tabId);
         this.openTabs.splice(idx, 1);
         if (this.openTabs.length === 0) {
             this.openNewTab("pg");
@@ -306,9 +393,15 @@ window.AevumApp = {
         const tab = this.openTabs.find((t) => t.tabId === this.activeTabId);
         if (!tab) return;
 
+        if (tab.entityType === "creature") {
+            window.AevumCreatureSheet.markCurrentFormSaved();
+        }
+
         const data = tab.entityType === "creature"
             ? window.AevumCreatureSheet.collectData(tab.entityId)
-            : window.AevumPgSheet.collectData(tab.entityId);
+            : (tab.entityType === "png"
+                ? window.AevumPngSheet.collectData(tab.entityId)
+                : window.AevumPgSheet.collectData(tab.entityId));
 
         if (!data.name) {
             this.showToast("Inserisci almeno il nome prima di salvare.", "error");
@@ -321,6 +414,7 @@ window.AevumApp = {
         }
 
         window.AevumStorage.upsertEntity(data);
+        window.AevumStorage.removeRecoveryDraft(tab.tabId);
         tab.entityType = data.entityType;
         tab.draftData = JSON.parse(JSON.stringify(data));
         tab.isDirty = false;
@@ -361,6 +455,7 @@ window.AevumApp = {
         if (!ok) return;
 
         window.AevumStorage.deleteEntity(tab.entityId, tab.entityType);
+        window.AevumStorage.removeRecoveryDraft(tab.tabId);
         const idx = this.openTabs.findIndex((t) => t.tabId === tab.tabId);
         if (idx !== -1) this.openTabs.splice(idx, 1);
 
@@ -376,6 +471,58 @@ window.AevumApp = {
         this.showToast(`"${label}" eliminato.`, "info");
     },
 
+    matchesSearchQuery(item, rawQuery) {
+        const q = rawQuery.trim().toLowerCase();
+        if (!q) return true;
+
+        const type = item.entityType || "png";
+        const itemLevel = item.level !== undefined && item.level !== null ? String(item.level).trim().toLowerCase() : "";
+
+        const lethalities = [];
+        if (type === "creature") {
+            if (item.lethality) lethalities.push(String(item.lethality).trim().toLowerCase());
+            if (item.formsData) {
+                ["comune", "elite", "rex"].forEach((fk) => {
+                    if (item.formsData[fk] && item.formsData[fk].lethality) {
+                        lethalities.push(String(item.formsData[fk].lethality).trim().toLowerCase());
+                    }
+                });
+            }
+        }
+
+        const levelMatch = q.match(/^(?:livello|liv|lv)\s*[:=]?\s*(.+)$/);
+        if (levelMatch) {
+            const target = levelMatch[1].trim();
+            if (type === "creature") return false;
+            return itemLevel === target || itemLevel.includes(target);
+        }
+
+        const lethMatch = q.match(/^(?:letalit[àa]|let)\s*[:=]?\s*(.+)$/);
+        if (lethMatch) {
+            const target = lethMatch[1].trim();
+            if (type !== "creature") return false;
+            return lethalities.some((l) => l === target || l.includes(target));
+        }
+
+        const extraTokens = [];
+        if (itemLevel) extraTokens.push(itemLevel, `livello ${itemLevel}`, `liv ${itemLevel}`, `lv ${itemLevel}`);
+        lethalities.forEach((l) => {
+            extraTokens.push(l, `letalità ${l}`, `letalita ${l}`, `let ${l}`);
+        });
+        if (item.savedForms) {
+            if (item.savedForms.elite) extraTokens.push("elite");
+            if (item.savedForms.rex) extraTokens.push("rex");
+        }
+
+        const blob = [
+            item.name, item.epithet, item.species_val, item.vocation_val,
+            item.character_title, item.category, item.size, item.habitat,
+            item.notes_role, ...extraTokens
+        ].filter(Boolean).join(" ").toLowerCase();
+
+        return blob.includes(q);
+    },
+
     renderSidebar() {
         const listEl = document.getElementById("entityList");
         const query = (document.getElementById("searchInput").value || "").trim().toLowerCase();
@@ -385,12 +532,7 @@ window.AevumApp = {
         const all = window.AevumStorage.getAllEntities();
         const filtered = all.filter((item) => {
             if (this.currentFilter !== "all" && item.entityType !== this.currentFilter) return false;
-            if (!query) return true;
-            const blob = [
-                item.name, item.epithet, item.species_val, item.vocation_val,
-                item.character_title, item.category, item.size, item.habitat
-            ].filter(Boolean).join(" ").toLowerCase();
-            return blob.includes(query);
+            return this.matchesSearchQuery(item, query);
         });
 
         listEl.innerHTML = "";
@@ -410,7 +552,21 @@ window.AevumApp = {
 
             let subInfo = "";
             if (type === "creature") {
-                subInfo = [item.category, item.size !== "-" ? item.size : "", item.lethality ? `Let. ${item.lethality}` : ""].filter(Boolean).join(" · ");
+                const formsTag = [
+                    item.savedForms && item.savedForms.elite ? "Elite" : "",
+                    item.savedForms && item.savedForms.rex ? "Rex" : ""
+                ].filter(Boolean).join("/");
+                subInfo = [
+                    item.category,
+                    item.size && item.size !== "-" ? item.size : "",
+                    item.lethality ? `Let. ${item.lethality}` : "",
+                    formsTag ? `+${formsTag}` : ""
+                ].filter(Boolean).join(" · ");
+            } else if (type === "png") {
+                subInfo = [
+                    item.species_val && item.species_val !== "-" ? item.species_val : "",
+                    item.notes_role ? item.notes_role.split("\n")[0].slice(0, 32) : ""
+                ].filter(Boolean).join(" · ");
             } else {
                 subInfo = [
                     item.species_val && item.species_val !== "-" ? item.species_val : "",
@@ -435,7 +591,9 @@ window.AevumApp = {
         if (!tab) return;
         const data = tab.entityType === "creature"
             ? window.AevumCreatureSheet.collectData(tab.entityId)
-            : window.AevumPgSheet.collectData(tab.entityId);
+            : (tab.entityType === "png"
+                ? window.AevumPngSheet.collectData(tab.entityId)
+                : window.AevumPgSheet.collectData(tab.entityId));
 
         if (!data.name) {
             this.showToast("Inserisci un nome prima di esportare.", "error");
@@ -447,50 +605,83 @@ window.AevumApp = {
         this.showToast(`Scheda "${data.name}" esportata.`, "success");
     },
 
+    makeImportedCopy(record, type) {
+        const prefix = type === "creature" ? "cr_" : "ch_";
+        const newId = prefix + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const baseName = String(record.name || "").trim();
+        const copyName = /\(importato\)$/i.test(baseName) ? baseName : `${baseName} (Importato)`;
+        const copy = JSON.parse(JSON.stringify(record));
+        copy.id = newId;
+        copy.entityType = type;
+        copy.name = copyName;
+        if (type === "creature" && copy.formsData && copy.formsData.comune) {
+            copy.formsData.comune.name = copyName;
+        }
+        return copy;
+    },
+
+    async resolveImportRecord(rawRecord, forcedType = null) {
+        if (!rawRecord || !rawRecord.name) return null;
+        const isCreature = forcedType === "creature"
+            || (!forcedType && (rawRecord.entityType === "creature" || ("lethality" in rawRecord && "maneuvers" in rawRecord)));
+        const type = forcedType || (isCreature ? "creature" : (rawRecord.entityType === "pg" ? "pg" : "png"));
+        const id = rawRecord.id || ((isCreature ? "cr_" : "ch_") + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
+        let candidate = { ...rawRecord, id, entityType: type };
+
+        const existing = window.AevumStorage.getAllEntities().find((e) => e.id === candidate.id);
+        if (existing) {
+            const existingName = existing.name || existing.id;
+            const action = await this.openConfirmModal(
+                "Conflitto scheda esistente",
+                `Esiste già una scheda con lo stesso ID ("${existingName}"). Come vuoi importare "${candidate.name}"?`,
+                [
+                    { label: "Importa come copia", value: "copy", cls: "btn-secondary" },
+                    { label: "Sovrascrivi", value: "overwrite", cls: "btn-danger" }
+                ]
+            );
+            if (action === "copy") {
+                candidate = this.makeImportedCopy(candidate, type);
+            }
+        }
+
+        window.AevumStorage.upsertEntity(candidate);
+        return candidate;
+    },
+
     handleImportFile(event) {
         const file = event.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
             try {
                 const parsed = JSON.parse(e.target.result);
                 let count = 0;
 
                 if (parsed && parsed.format === "aevum_backup_v2") {
-                    (parsed.characters || []).forEach((c) => {
-                        if (c && c.name) {
-                            window.AevumStorage.upsertEntity({ ...c, entityType: c.entityType === "pg" ? "pg" : "png" });
-                            count++;
-                        }
-                    });
-                    (parsed.creatures || []).forEach((cr) => {
-                        if (cr && cr.name) {
-                            window.AevumStorage.upsertEntity({ ...cr, entityType: "creature" });
-                            count++;
-                        }
-                    });
+                    for (const c of (parsed.characters || [])) {
+                        const saved = await this.resolveImportRecord(c, c && c.entityType === "pg" ? "pg" : "png");
+                        if (saved) count++;
+                    }
+                    for (const cr of (parsed.creatures || [])) {
+                        const saved = await this.resolveImportRecord(cr, "creature");
+                        if (saved) count++;
+                    }
                     this.renderSidebar();
                     this.showToast(`Importate ${count} schede dal backup.`, "success");
                 } else if (Array.isArray(parsed)) {
-                    parsed.forEach((item) => {
-                        if (!item || !item.name) return;
-                        const isCreature = item.entityType === "creature" || ("lethality" in item && "maneuvers" in item);
-                        const type = isCreature ? "creature" : (item.entityType === "pg" ? "pg" : "png");
-                        const id = item.id || ((isCreature ? "cr_" : "ch_") + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
-                        window.AevumStorage.upsertEntity({ ...item, id, entityType: type });
-                        count++;
-                    });
+                    for (const item of parsed) {
+                        const saved = await this.resolveImportRecord(item);
+                        if (saved) count++;
+                    }
                     this.renderSidebar();
                     this.showToast(`Importate ${count} schede.`, "success");
                 } else if (parsed && parsed.name) {
-                    const isCreature = parsed.entityType === "creature" || ("lethality" in parsed && "maneuvers" in parsed);
-                    const type = isCreature ? "creature" : (parsed.entityType === "pg" ? "pg" : "png");
-                    const id = parsed.id || ((isCreature ? "cr_" : "ch_") + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
-                    const record = { ...parsed, id, entityType: type };
-                    window.AevumStorage.upsertEntity(record);
-                    this.renderSidebar();
-                    this.openSavedEntity(id, type);
-                    this.showToast(`"${record.name}" importato.`, "success");
+                    const saved = await this.resolveImportRecord(parsed);
+                    if (saved) {
+                        this.renderSidebar();
+                        this.openSavedEntity(saved.id, saved.entityType);
+                        this.showToast(`"${saved.name}" importato.`, "success");
+                    }
                 } else {
                     this.showToast("Formato JSON non riconosciuto.", "error");
                 }
