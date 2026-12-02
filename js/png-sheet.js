@@ -76,7 +76,6 @@ window.AevumPngSheet = {
             <div class="section-title">2. Dadi Abilità</div>
             <div class="section-collapse-content">
                 <div class="card-box">
-                    <h4>Dado da lanciare per le manovre basate sull'area</h4>
                     <div class="macro-dice-grid">
                         ${window.AevumData.MACRO_AREAS.map((area) => `
                             <div class="macro-dice-card">

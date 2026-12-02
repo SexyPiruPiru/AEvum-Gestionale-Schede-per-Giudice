@@ -341,7 +341,7 @@ window.AevumCreatureSheet = {
                         <span>Manovre</span>
                         <button type="button" class="btn btn-sm" onclick="AevumCreatureSheet.addManeuver(); AevumCreatureSheet.edited();">+ Manovra</button>
                     </h4>
-                    <div id="maneuversList"></div>
+                    <div id="maneuversList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:10px; align-items:stretch;"></div>
                 </div>
 
                 <div class="card-box">
@@ -349,37 +349,35 @@ window.AevumCreatureSheet = {
                         <span>Peculiarità</span>
                         <button type="button" class="btn btn-sm" onclick="AevumCreatureSheet.addPeculiarity(); AevumCreatureSheet.edited();">+ Peculiarità</button>
                     </h4>
-                    <div id="peculiaritiesList"></div>
+                    <div id="peculiaritiesList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:10px; align-items:stretch;"></div>
                 </div>
             </div>
 
             <!-- 4. RICOMPENSE & CONOSCENZE -->
             <div class="section-title">4. Ricompense &amp; Conoscenze</div>
             <div class="section-collapse-content">
-                <div class="two-col-grid">
-                    <div class="card-box" style="margin-bottom:0;">
-                        <h4>
-                            <span>Ricompense (Tabella %)</span>
-                            <div style="display:flex; gap:6px; align-items:center;">
-                                <input type="text" id="c_loot_rolls" class="mono-input" placeholder="X3" style="width:52px; padding:4px 6px; font-size:12px; text-align:center;" oninput="AevumCreatureSheet.edited()">
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="AevumCreatureSheet.rollLoot()">🎲 1d100</button>
-                                <button type="button" class="btn btn-sm" onclick="AevumCreatureSheet.addLoot(); AevumCreatureSheet.edited();">+ Voce</button>
-                            </div>
-                        </h4>
-                        <div id="lootRollResult" style="display:none; margin-bottom:10px; padding:8px 10px; border-radius:var(--radius-sm); background:var(--accent-gold-dim); border:1px solid rgba(212,163,89,0.4); font-size:12.5px;"></div>
-                        <div id="lootList"></div>
-                    </div>
+                <div class="card-box" style="margin-bottom:12px;">
+                    <h4>
+                        <span>Ricompense (Tabella %)</span>
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                            <input type="text" id="c_loot_rolls" class="mono-input" placeholder="X3" style="width:52px; padding:4px 6px; font-size:12px; text-align:center;" oninput="AevumCreatureSheet.edited()">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="AevumCreatureSheet.rollLoot()">🎲 1d100</button>
+                            <button type="button" class="btn btn-sm" onclick="AevumCreatureSheet.addLoot(); AevumCreatureSheet.edited();">+ Voce</button>
+                        </div>
+                    </h4>
+                    <div id="lootRollResult" style="display:none; margin-bottom:10px; padding:8px 10px; border-radius:var(--radius-sm); background:var(--accent-gold-dim); border:1px solid rgba(212,163,89,0.4); font-size:12.5px;"></div>
+                    <div id="lootList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:8px; align-items:stretch;"></div>
+                </div>
 
-                    <div class="card-box" style="margin-bottom:0;">
-                        <h4>
-                            <span>Conoscenze &amp; Punto Debole</span>
-                            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                                <button type="button" class="btn btn-secondary btn-sm" id="btnOrderKnowledge" onclick="AevumCreatureSheet.toggleKnowledgeOrderMode()">↕ Ordina Conoscenze</button>
-                                <button type="button" class="btn btn-sm" onclick="AevumCreatureSheet.addKnowledge(); AevumCreatureSheet.edited();">+ Conoscenza</button>
-                            </div>
-                        </h4>
-                        <div id="knowledgeList"></div>
-                    </div>
+                <div class="card-box" style="margin-bottom:0;">
+                    <h4>
+                        <span>Conoscenze &amp; Punto Debole</span>
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-secondary btn-sm" id="btnOrderKnowledge" onclick="AevumCreatureSheet.toggleKnowledgeOrderMode()">↕ Ordina Conoscenze</button>
+                            <button type="button" class="btn btn-sm" onclick="AevumCreatureSheet.addKnowledge(); AevumCreatureSheet.edited();">+ Conoscenza</button>
+                        </div>
+                    </h4>
+                    <div id="knowledgeList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:10px; align-items:stretch;"></div>
                 </div>
             </div>
 
@@ -705,10 +703,14 @@ window.AevumCreatureSheet = {
         const container = document.getElementById("maneuversList");
         const card = document.createElement("div");
         card.className = "sub-card maneuver-item";
+        card.style.margin = "0";
+        card.style.display = "flex";
+        card.style.flexDirection = "column";
+        card.style.gap = "8px";
         const t = data.type || "MANOVRA [ATTACCO]";
         card.innerHTML = `
             <div class="sub-card-top">
-                <input type="text" class="m-name" placeholder="Nome Manovra" value="${this.escAttr(data.name)}" style="flex:1.5; min-width:140px; font-weight:600;" oninput="AevumCreatureSheet.edited()">
+                <input type="text" class="m-name" placeholder="Nome Manovra" value="${this.escAttr(data.name)}" style="flex:1.5; min-width:130px; font-weight:600;" oninput="AevumCreatureSheet.edited()">
                 <select class="m-type" onchange="AevumCreatureSheet.edited()">
                     <option value="MANOVRA [ATTACCO]" ${t === "MANOVRA [ATTACCO]" ? "selected" : ""}>MANOVRA [ATTACCO]</option>
                     <option value="MANOVRA [MAESTRIA]" ${t === "MANOVRA [MAESTRIA]" ? "selected" : ""}>MANOVRA [MAESTRIA]</option>
@@ -716,12 +718,12 @@ window.AevumCreatureSheet = {
                     <option value="Contrasto" ${t === "Contrasto" ? "selected" : ""}>Contrasto</option>
                     <option value="Sinergia" ${t === "Sinergia" ? "selected" : ""}>Sinergia</option>
                 </select>
-                <input type="text" class="m-range" placeholder="Portata / Gittata" value="${this.escAttr(data.range)}" style="width:125px;" oninput="AevumCreatureSheet.edited()">
                 <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.maneuver-item').remove(); AevumCreatureSheet.edited();">🗑</button>
             </div>
-            <div class="row" style="margin-bottom:8px;">
-                <input type="text" class="m-damage" placeholder="Danni" value="${this.escAttr(data.damage)}" style="flex:1.4; min-width:170px;" oninput="AevumCreatureSheet.edited()">
-                <input type="text" class="m-crit" placeholder="Risultato Critico" value="${this.escAttr(data.crit)}" style="flex:1.4; min-width:170px;" oninput="AevumCreatureSheet.edited()">
+            <div class="row" style="margin:0; gap:6px; flex-wrap:wrap;">
+                <input type="text" class="m-range" placeholder="Portata / Gittata" value="${this.escAttr(data.range)}" style="flex:1; min-width:110px;" oninput="AevumCreatureSheet.edited()">
+                <input type="text" class="m-damage" placeholder="Danni" value="${this.escAttr(data.damage)}" style="flex:1; min-width:110px;" oninput="AevumCreatureSheet.edited()">
+                <input type="text" class="m-crit" placeholder="Risultato Critico" value="${this.escAttr(data.crit)}" style="flex:1; min-width:110px;" oninput="AevumCreatureSheet.edited()">
             </div>
             <textarea class="m-desc" rows="2" placeholder="Descrizione" oninput="AevumCreatureSheet.edited()">${this.escHtml(data.desc)}</textarea>
         `;
@@ -732,6 +734,10 @@ window.AevumCreatureSheet = {
         const container = document.getElementById("peculiaritiesList");
         const card = document.createElement("div");
         card.className = "sub-card pec-item";
+        card.style.margin = "0";
+        card.style.display = "flex";
+        card.style.flexDirection = "column";
+        card.style.gap = "8px";
         card.innerHTML = `
             <div class="sub-card-top">
                 <input type="text" class="p-name" placeholder="Nome Peculiarità" value="${this.escAttr(data.name)}" style="flex:1; font-weight:600;" oninput="AevumCreatureSheet.edited()">
@@ -746,14 +752,18 @@ window.AevumCreatureSheet = {
         const container = document.getElementById("lootList");
         const card = document.createElement("div");
         card.className = "sub-card loot-item";
+        card.style.cssText = "margin:0; padding:8px 10px; display:flex; flex-direction:column; gap:6px; border-radius:var(--radius-sm, 6px); background:rgba(255,255,255,0.02); border:1px solid var(--border-subtle, rgba(255,255,255,0.08));";
         card.innerHTML = `
-            <div class="sub-card-top">
-                <input type="text" class="l-range mono-input" placeholder="1-50%" value="${this.escAttr(data.range)}" style="width:95px; text-align:center;" oninput="AevumCreatureSheet.edited()">
-                <input type="text" class="l-item" placeholder="Oggetto / Reagente" value="${this.escAttr(data.item)}" style="flex:1.4; min-width:130px; font-weight:600;" oninput="AevumCreatureSheet.edited()">
-                <input type="text" class="l-val" placeholder="Valore" value="${this.escAttr(data.value)}" style="width:85px;" oninput="AevumCreatureSheet.edited()">
-                <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.loot-item').remove(); AevumCreatureSheet.edited();">🗑</button>
+            <div style="display:flex; align-items:center; gap:6px; justify-content:space-between;">
+                <div style="display:inline-flex; align-items:center; gap:3px; flex:0 0 auto;">
+                    <input type="text" class="l-range mono-input" placeholder="1-50" value="${this.escAttr(data.range)}" style="width:66px; text-align:center;" oninput="AevumCreatureSheet.edited()">
+                    <span class="mono" style="font-size:11.5px; color:var(--text-muted);">%</span>
+                </div>
+                <input type="text" class="l-val mono-input" placeholder="Valore" value="${this.escAttr(data.value)}" style="flex:1; min-width:68px; max-width:110px; text-align:center;" oninput="AevumCreatureSheet.edited()">
+                <button type="button" class="btn btn-danger btn-sm" style="flex:0 0 auto;" onclick="this.closest('.loot-item').remove(); AevumCreatureSheet.edited();">🗑</button>
             </div>
-            <textarea class="l-note" rows="2" placeholder="Descrizione" oninput="AevumCreatureSheet.edited()">${this.escHtml(data.note)}</textarea>
+            <input type="text" class="l-item" placeholder="Oggetto / Reagente" value="${this.escAttr(data.item)}" style="width:100%; font-weight:600;" oninput="AevumCreatureSheet.edited()">
+            <textarea class="l-note" rows="2" placeholder="Descrizione / Note / Effetto" style="width:100%; resize:vertical;" oninput="AevumCreatureSheet.edited()">${this.escHtml(data.note)}</textarea>
         `;
         container.appendChild(card);
     },
@@ -823,6 +833,10 @@ window.AevumCreatureSheet = {
         const container = document.getElementById("knowledgeList");
         const card = document.createElement("div");
         card.className = "sub-card know-item";
+        card.style.margin = "0";
+        card.style.display = "flex";
+        card.style.flexDirection = "column";
+        card.style.gap = "8px";
         const diff = data.difficulty || "Semplice";
         card.innerHTML = `
             <div class="sub-card-top">
@@ -838,11 +852,14 @@ window.AevumCreatureSheet = {
                     <option value="Ardua" ${diff === "Ardua" ? "selected" : ""}>Ardua</option>
                     <option value="Eroica" ${diff === "Eroica" ? "selected" : ""}>Eroica</option>
                 </select>
-                <input type="text" class="k-skill" placeholder="[Abilità]" value="${this.escAttr(data.skill)}" style="width:125px;" oninput="AevumCreatureSheet.edited()">
                 <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.know-item').remove(); AevumCreatureSheet.updateKnowledgeOrderUI(); AevumCreatureSheet.edited();">🗑</button>
             </div>
-            <textarea class="k-quote" rows="2" placeholder="Estratto narrativo" style="margin-bottom:6px;" oninput="AevumCreatureSheet.edited()">${this.escHtml(data.quote)}</textarea>
-            <textarea class="k-benefit" rows="2" placeholder="Beneficio meccanico" oninput="AevumCreatureSheet.edited()">${this.escHtml(data.benefit)}</textarea>
+            <div class="field-group" style="margin:0;">
+                <label>Abilità:</label>
+                <input type="text" class="k-skill" placeholder="[Abilità]" value="${this.escAttr(data.skill)}" style="flex:1;" oninput="AevumCreatureSheet.edited()">
+            </div>
+            <textarea class="k-quote" rows="2" placeholder="Estratto narrativo" oninput="AevumCreatureSheet.edited()">${this.escHtml(data.quote)}</textarea>
+            <textarea class="k-benefit" rows="2" placeholder="Beneficio" oninput="AevumCreatureSheet.edited()">${this.escHtml(data.benefit)}</textarea>
         `;
         container.appendChild(card);
         this.updateKnowledgeOrderUI();
@@ -889,7 +906,7 @@ window.AevumCreatureSheet = {
             item: el.querySelector(".l-item").value.trim(),
             value: el.querySelector(".l-val").value.trim(),
             note: el.querySelector(".l-note").value.trim()
-        })).filter((l) => l.range || l.item || l.note);
+        })).filter((l) => l.range || l.item || l.value || l.note);
 
         const knowledge = Array.from(document.querySelectorAll("#knowledgeList .know-item")).map((el) => ({
             title: el.querySelector(".k-title").value.trim(),
