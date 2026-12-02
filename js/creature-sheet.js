@@ -1404,7 +1404,7 @@ Restituisci la scheda in modo ordinato, con etichette chiare e pronto per la tra
    - Risultato Critico
    - Descrizione / Effetto
 4. Peculiarità: 2–4 voci brevi (2–4 righe ciascuna, senza etichette tipo "(Passiva)"/"(Attiva)"). Ogni voce ha un nome evocativo, un innesco chiaro ("Fintanto che...", "Al termine del Turno...", "Entro Xm...") e un effetto meccanico preciso.
-5. Ricompense (Tabella % — tiri: ${d.lootRolls || defaultLootRolls}): fasce percentuali continue e non sovrapposte da 1% a 100%, ciascuna con Intervallo %, Oggetto / Reagente, Rarità (scalata da A comune a F rarissima in base alla Letalità), Valore e, per le voci più rare, Effetto.
+5. Ricompense (Tabella % — tiri: ${d.lootRolls || defaultLootRolls}): fasce percentuali continue e non sovrapposte da 1% a 100%, ciascuna con Intervallo %, Oggetto / Reagente, Rarità (scalata da A comune a F rarissima in base alla Letalità), Valore (Basso / Medio/Basso / Medio / Medio/Alto / Alto / Molto Alto) ed Effetto per le ricompense più rare (E, F, Unica).
 6. Conoscenze & Punto Debole: voci per i livelli di difficoltà (Semplice, Media, Difficile, Ardua, Eroica) includendo esplicitamente il Punto Debole alla difficoltà "${info.weak}". Per ciascuna indica Titolo, Difficoltà, [Abilità] / Fonte, un estratto narrativo/testimonianza (diario, rapporto, cronaca o leggenda) e l'Effetto meccanico o nuova capacità/azione contro la creatura.
 7. Morfologia ed Etologia, Approfondimenti / Leggende / Curiosità e Note del Giudice (tattica e gestione in scontro).`;
     },
