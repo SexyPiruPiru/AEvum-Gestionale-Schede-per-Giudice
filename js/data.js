@@ -94,6 +94,7 @@ window.AevumData = {
     /* REGOLE SEMPRE CITATE */
     RULES_REFERENCE_FOR_AI: {
         core: [
+            "Vincolo di aderenza alle regole: Non inventare, modificare o aggiungere alcuna regola, condizione, tipo di danno, indebolimento, rarità o meccanica non esplicitamente presente nelle regole fornite; usa esclusivamente quanto indicato in questo prompt.",
             "Dadi Abilità Creature: Una creatura ha un unico Dado Abilità per ciascuna Resistenza (VIG, RIF, INT, PRE) vedendo assegnati i dadi più alti alle aree più forti.",
             "Tolleranze, Vulnerabilità e Immunità: Tolleranza = la creatura è più resistente a danni o condizioni di quel tipo; Vulnerabilità = la creatura è più vulnerabile a danni o condizioni di quel tipo; Immunità = non subisce danni o condizioni di quel tipo.",
             "Manovre: Una creatura può compiere più MANOVRE [ATTACCO] nello stesso Round/Turno solo se hanno nomi diversi.",
@@ -104,7 +105,8 @@ window.AevumData = {
             "La griglia di gioco è esagonale e conta 1 metro per esagono.",
             "Tipi di danno del sistema: Corrosivo, Infezione, Contundente, Perforante, Gelo, Tagliente, Folgorante, Tossico, Ustione",
             "Tipi di Indebolimento: In base alle particolarità di una creatura essa presenterà uno o più tipi di indebolimento nei suoi attacchi che causano danno: Ferita, Termico, Malattia, Avvelenamento, Esausto.",
-            "Rarità Ricompense per Letalità: Assegna un singolo grado di rarità per fascia (mai combinazioni tipo 'E/F') senza superare la Rarità Massima consentita dalla Letalità della creatura. Più fasce possono avere ricompese di pari Rarità."
+            "Rarità Ricompense per Letalità: Assegna un singolo grado di rarità per fascia (mai combinazioni tipo 'E/F') senza superare la Rarità Massima consentita dalla Letalità della creatura. Più fasce possono avere ricompese di pari Rarità.",
+            "Tipi di Manovra disponibili: MANOVRA [ATTACCO] (azione offensiva), MANOVRA [MAESTRIA] (azione offensiva che sfrutta una capacità/Maestria della creatura), MANOVRA [LOTTA] (manovra che avvia una lotta tra creatura Dominante e Sottomessa), Contrasto (azione che si attiva in specifiche condizioni nel turno avversario), Sinergia (abilità di comandare sottoposti)"
         ],
         contextual: [
             {

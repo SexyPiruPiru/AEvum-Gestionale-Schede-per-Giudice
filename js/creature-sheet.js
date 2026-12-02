@@ -673,7 +673,7 @@ window.AevumCreatureSheet = {
         }
     },
 
-   async handlePortrait(e) {
+    async handlePortrait(e) {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const compressed = await window.AevumStorage.compressImageFile(file, { maxSide: 640, quality: 0.82 });
@@ -1138,6 +1138,19 @@ window.AevumCreatureSheet = {
 
         const rarityTable = window.AevumData?.LETHALITY_LOOT_RARITY_TABLE || {};
         const targetRarityInfo = rarityTable[targetLethality] || null;
+        const rexAllowedRarity = targetRarityInfo?.allowed || "A, B, C, D, E, F, Unica";
+        const rexMaxRarity = targetRarityInfo?.maxRarity || "Unica";
+
+        const lootRollsBySize = {
+            "Minuscola": "X1",
+            "Piccola": "X2",
+            "Media": "X3",
+            "Grande": "X5",
+            "Enorme": "X6",
+            "Mastodontica": "X8",
+            "Colossale": "X10"
+        };
+        const defaultLootRolls = lootRollsBySize[d.size] || "X3";
 
         const rulesObj = window.AevumData?.RULES_REFERENCE_FOR_AI || {};
 
@@ -1203,7 +1216,7 @@ Devi generare in italiano l'aggiornamento per la variante REX (evoluzione +1 Let
 
 VINCOLO FONDAMENTALE DI OUTPUT:
 Restituisci SOLAMENTE le modifiche e le aggiunte rispetto alla creatura base.
-Non riscrivere per intero le sezioni o le voci che rimangono invariate: per ogni campo o voce modificata indica chiaramente cosa cambia (es. "Valore base → Nuovo valore") e elenca separatamente solo le nuove aggiunte.
+Non riscrivere per intero le sezioni o le voci che rimangono invariate: per ogni campo o voce modificata indica chiaramente cosa cambia (es. "Valore base → Nuovo valore") e elenca separatamente solo le nuove aggiunte. Se una sezione non ha modifiche o aggiunte rispetto alla base, scrivi esplicitamente "Nessuna modifica o aggiunta rispetto alla base."
 
 === REGOLE DI RIFERIMENTO PERTINENTI ===
 ${(selectedRules || []).map((r) => `- ${r}`).join("\n")}
@@ -1237,17 +1250,17 @@ ${baseLootText}
 ${baseKnowledgeText}
 
 === OUTPUT RICHIESTO (SOLO MODIFICHE E AGGIUNTE PER FORMA REX) ===
-Organizza la risposta in modo ordinato e pronto per aggiornare la scheda:
-1. Identità & Parametri Chiave (Modifiche / Aggiunte): indica solo ciò che cambia (Letalità ${baseLethality} → ${targetLethality}, eventuale Taglia, Manovre/Round, Movimento, Vulnerabilità/Tolleranze/Immunità, eventuale integrazione alla Descrizione).
-2. Statistiche (Modifiche): indica i nuovi PC Max (entro ${tInfo.pc ?? "target"}), PM Max, la nuova ripartizione delle Resistenze (VIG, RIF, INT, PRE) per raggiungere la somma target **${tInfo.resSum ?? "coerente"}** e l'aggiornamento dei Dadi Abilità (${tInfo.d1}/${tInfo.d2}/${tInfo.d3}/${tInfo.d4}).
-3. Manovre (Modifiche e Nuove Aggiunte):
-   - Elenca le manovre base modificate indicando chiaramente cosa cambia (nome, portata, danni con *Indebolimento + Tipo di danno*, critico, effetto).
-   - Elenca le nuove manovre aggiunte (con Nome, Tipo, Portata/Gittata, Danni, Risultato Critico, Descrizione/Effetto).
-   - Assicurati che il DPT complessivo della forma Rex sia coerente con **${tInfo.dpt ?? "target"}** e che le manovre d'attacco usabili nello stesso turno abbiano nomi distinti.
-4. Peculiarità (Modifiche e Nuove Aggiunte): solo tratti modificati o nuovi (2–4 righe ciascuno, nome evocativo, innesco chiaro tipo "Fintanto che..." / "Al termine del Turno..." / "Entro Xm...", effetto meccanico preciso, senza etichette tipo "(Passiva)"/"(Attiva)").
-5. Ricompense (Aggiornamento Tabella % — Tiri: ${d.lootRolls || "aggiorna se opportuno"}): indica le modifiche alle fasce/oggetti/valori/effetti o la nuova tabella % continua 1%–100% per la variante Rex, rispettando i limiti di rarità per Letalità ${targetLethality}.
-6. Conoscenze & Punto Debole (Modifiche e Nuove Aggiunte): indica solo le voci aggiornate o aggiunte, includendo esplicitamente il Punto Debole alla difficoltà **${tInfo.weak ?? "Difficile"}** con Titolo, Difficoltà, [Abilità] / Fonte, estratto narrativo ed Effetto meccanico.
-7. Morfologia, Lore & Note del Giudice (Solo Aggiunte / Variazioni Rex): aggiunte o sfumature specifiche della variante Rex su aspetto/comportamento, leggende/curiosità e gestione tattica al tavolo.`;
+Restituisci in modo ordinato e pronto per la trascrizione nella scheda SOLO ciò che cambia o si aggiunge rispetto alla creatura base (Letalità ${baseLethality} → ${targetLethality}):
+A. Identità (Solo Modifiche): indica unicamente i campi di identità che cambiano rispetto alla base (es. Letalità: ${baseLethality} → ${targetLethality}, Taglia, Manovre/Round, Movimento [Base], Linguaggi, Habitat / Regione, Vulnerabilità, Tolleranze, Immunità, Descrizione). Ometti i campi invariati.
+B. Statistiche (Solo Modifiche): indica unicamente i valori numerici o i dadi modificati rispetto alla base (PC Max, PM Max, Resistenze VIG/RIF/INT/PRE con somma totale verificata rispetto al target ${tInfo.resSum ?? "Libera"}, Dadi Abilità Vigore/Riflessi/Intuito/Prestigio).
+C. Manovre (Modifiche e Nuove Aggiunte): per le manovre base modificate indica solo i campi che cambiano ("valore base → nuovo valore", con Danni coerenti con DPT ${tInfo.dpt ?? "-"} e formato tipo "12 danni [Ferita / Tagliente]"); elenca separatamente le nuove manovre Rex con Nome Manovra, Tipo di Manovra, Portata / Gittata, Danni, Risultato Critico e Descrizione / Effetto.
+D. Peculiarità (Modifiche e Nuove Aggiunte): indica solo le peculiarità modificate o aggiunte (2–4 voci brevi complessive o nuove, 2–4 righe ciascuna, senza etichette tipo "Passiva"/"Attiva"), ciascuna con nome evocativo, innesco chiaro ("Fintanto che...", "Al termine del Turno...", "Entro Xm...") ed effetto meccanico preciso.
+E. Ricompense (Modifiche / Aggiornamento Tabella % — Tiri: ${d.lootRolls || defaultLootRolls}): indica solo le modifiche/aggiunte o la tabella % aggiornata (1%–100% continua e non sovrapposta, se rivista per Rex) con Intervallo %, Oggetto / Reagente, Rarità (un singolo grado scelto esclusivamente tra: ${rexAllowedRarity}; non superare mai ${rexMaxRarity} ed evita combinazioni con slash tipo E/F), Valore (Basso / Medio/Basso / Medio / Medio/Alto / Alto / Molto Alto) e, per le voci più rare (entro ${rexMaxRarity}), Effetto.
+F. Conoscenze & Punto Debole (Modifiche e Nuove Aggiunte): indica solo le voci aggiunte o aggiornate fino alla difficoltà "${tInfo.weak ?? "Difficile"}", includendo l'eventuale aggiornamento/aggiunta del Punto Debole a "${tInfo.weak ?? "Difficile"}". Per ciascuna voce indica:
+   - Titolo, Difficoltà (fino a "${tInfo.weak ?? "Difficile"}")
+   - Estratto narrativo (con eventuali indizi tattici impliciti), Fonte
+   - Bonus (ometti se non difficoltà "${info.weak}"; oppure inseriesci effetto/capacità/manovra/costrasto/evento unico)
+G. Morfologia, Lore & Note del Giudice (Solo Aggiunte / Variazioni Rex): aggiunte o sfumature specifiche della variante Rex su Morfologia ed Etologia, Approfondimenti / Leggende / Curiosità e suggerimenti per il Master (tattica e gestione in scontro).`;
     },
 
     buildAiPromptText(mode = "current") {
@@ -1265,6 +1278,12 @@ Organizza la risposta in modo ordinato e pronto per aggiornare la scheda:
 
         const table = window.AevumData.LETHALITY_TABLE || {};
         const info = table[d.lethality] || table["2"];
+        const rarityTable = window.AevumData.LETHALITY_LOOT_RARITY_TABLE || {};
+        const lootRarityInfo = rarityTable[d.lethality] || rarityTable["2"] || {
+            allowed: "A, B, C",
+            maxRarity: "C",
+            note: "Rarità consentite: A, B o C (massimo C)."
+        };
         const rulesObj = window.AevumData.RULES_REFERENCE_FOR_AI || {};
         const phylaList = window.AevumData.PHYLUM_LIST || [];
         const phylumNotes = window.AevumData.PHYLUM_NOTES || {};
@@ -1394,19 +1413,22 @@ ${d.description && d.description.trim() ? d.description.trim() : "[Nessuna descr
 ${existingSection}
 === OUTPUT RICHIESTO ===
 Restituisci la scheda in modo ordinato, con etichette chiare e pronto per la trascrizione nella scheda:
-1. Identità: completa Nome Creatura, Nome Scientifico, Tipo, Taglia, Letalità, Manovre, Movimento [Base], Linguaggi, Habitat / Regione, Vulnerabilità, Tolleranze, Immunità.
-2. Statistiche: indica PC Max, PM Max, Resistenze (VIG, RIF, INT, PRE con somma totale verificata) e Dadi Abilità (Vigore, Riflessi, Intuito, Prestigio).
-3. Manovre: elenca ogni manovra con un nome univoco e questi campi esatti:
+A. Identità: completa Nome Creatura, Nome Scientifico, Tipo, Taglia, Letalità, Manovre, Movimento [Base], Linguaggi, Habitat / Regione, Vulnerabilità, Tolleranze, Immunità.
+B. Statistiche: indica PC Max, PM Max, Resistenze (VIG, RIF, INT, PRE con somma totale verificata) e Dadi Abilità (Vigore, Riflessi, Intuito, Prestigio).
+C. Manovre: elenca ogni manovra con un nome univoco e questi campi esatti:
    - Nome Manovra
-   - Tipo (MANOVRA [ATTACCO], MANOVRA [MAESTRIA], MANOVRA [BASE], Contrasto, Sinergia)
+   - Tipo di Manovra
    - Portata / Gittata
    - Danni (coerenti con DPT ${info.dpt}, indicando quantità e abbinando un Indebolimento + un Tipo di Danno del sistema, es. "12 danni [Ferita / Tagliente]")
    - Risultato Critico
    - Descrizione / Effetto
-4. Peculiarità: 2–4 voci brevi (2–4 righe ciascuna, senza etichette tipo "(Passiva)"/"(Attiva)"). Ogni voce ha un nome evocativo, un innesco chiaro ("Fintanto che...", "Al termine del Turno...", "Entro Xm...") e un effetto meccanico preciso.
-5. Ricompense (Tabella % — tiri: ${d.lootRolls || defaultLootRolls}): fasce percentuali continue e non sovrapposte da 1% a 100%, ciascuna con Intervallo %, Oggetto / Reagente, Rarità (scalata da A comune a F rarissima in base alla Letalità), Valore (Basso / Medio/Basso / Medio / Medio/Alto / Alto / Molto Alto) ed Effetto per le ricompense più rare (E, F, Unica).
-6. Conoscenze & Punto Debole: voci per i livelli di difficoltà (Semplice, Media, Difficile, Ardua, Eroica) includendo esplicitamente il Punto Debole alla difficoltà "${info.weak}". Per ciascuna indica Titolo, Difficoltà, [Abilità] / Fonte, un estratto narrativo/testimonianza (diario, rapporto, cronaca o leggenda) e l'Effetto meccanico o nuova capacità/azione contro la creatura.
-7. Morfologia ed Etologia, Approfondimenti / Leggende / Curiosità e Note del Giudice (tattica e gestione in scontro).`;
+D. Peculiarità: 2–4 voci brevi (2–4 righe ciascuna, senza etichette tipo "Passiva"/"Attiva"). Ogni voce ha un nome evocativo, un innesco chiaro ("Fintanto che...", "Al termine del Turno...", "Entro Xm...") e un effetto meccanico preciso.
+E. Ricompense (Tabella % — tiri: ${d.lootRolls || defaultLootRolls}): fasce percentuali continue e non sovrapposte da 1% a 100%, ciascuna con Intervallo %, Oggetto / Reagente, Rarità (un singolo grado scelto esclusivamente tra: ${lootRarityInfo.allowed}; non superare mai ${lootRarityInfo.maxRarity} ed evita combinazioni con slash tipo E/F), Valore (Basso / Medio/Basso / Medio / Medio/Alto / Alto / Molto Alto) e, per le voci più rare (entro ${lootRarityInfo.maxRarity}), Effetto.
+F Conoscenze & Punto Debole (lista Conoscenze: Semplice, Media, Difficile, Ardua, Eroica): genera Conoscenze fino a "${info.weak}". Non tutte conferiscono un effetto meccanico o una nuova capacità/manovra: le voci prima del Punto Debole contengono spesso indizi tattici nascosti nel racconto da cogliere e interpretare. Il Punto Debole a "${info.weak}" è una meccanica o informazione unica, sbloccabile solo in questo modo e non deve presentare le vulnerabilità della creatura perchè già conosciute. Per ogni voce indica:
+  - Titolo, Difficoltà (fino a "${info.weak}")
+  - Estratto narrativo (con eventuali indizi tattici impliciti), Fonte
+  - Bonus (ometti se non difficoltà "${info.weak}"; oppure inseriesci effetto/capacità/manovra/costrasto/evento unico)
+G Morfologia ed Etologia, Approfondimenti / Leggende / Curiosità e suggerimenti per Master (tattica e gestione in scontro)`;
     },
 
     openAiPromptModal(mode = "current") {
