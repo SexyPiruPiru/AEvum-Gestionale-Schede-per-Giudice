@@ -79,7 +79,7 @@ window.AevumCreatureSheet = {
         const rexPossible = rexLeth !== null;
 
         const eliteUnlocked = Boolean(savedFlags.comune);
-        const rexUnlocked = rexPossible && Boolean(savedFlags.comune);
+        const rexUnlocked = rexPossible && Boolean(savedFlags.comune) && Boolean(savedFlags.elite);
 
         return {
             eliteLeth: baseLethality,
@@ -482,18 +482,22 @@ window.AevumCreatureSheet = {
                 optRex.disabled = !avail.rexUnlocked;
                 optRex.textContent = avail.rexUnlocked
                     ? `Rex (Let. ${avail.rexLeth})`
-                    : (!avail.rexPossible ? "Rex (Non disp.)" : "Rex (Salva Comune)");
+                    : (!avail.rexPossible
+                        ? "Rex (Non disp.)"
+                        : (!this.savedFormsFlags.comune ? "Rex (Salva Comune)" : "Rex (Salva Elite)"));
             }
             sel.value = this.activeForm;
         }
 
         const btnRex = document.getElementById("btnPromptRex");
         if (btnRex) {
-            const canUseRexPrompt = this.activeForm === "rex" && avail.rexPossible;
+            const canUseRexPrompt = this.activeForm === "rex" && Boolean(this.savedFormsFlags.elite) && avail.rexPossible;
             btnRex.disabled = !canUseRexPrompt;
             btnRex.style.opacity = canUseRexPrompt ? "1" : "0.45";
             if (!avail.rexPossible) {
                 btnRex.title = "Non disponibile per creature Innocuo o Mortale";
+            } else if (!this.savedFormsFlags.elite) {
+                btnRex.title = "Salva prima la Forma Elite e seleziona la Forma Rex per attivare il prompt";
             } else if (this.activeForm !== "rex") {
                 btnRex.title = `Seleziona la Forma Rex (Letalità ${avail.rexLeth}) per attivare il prompt`;
             } else {
@@ -520,41 +524,49 @@ window.AevumCreatureSheet = {
         }
         if (targetForm === "rex" && !avail.rexUnlocked) {
             document.getElementById("c_form_selector").value = this.activeForm;
-            window.AevumApp.showToast(
-                !avail.rexPossible
-                    ? "La Forma Rex non è disponibile per questa Letalità."
-                    : "Salva prima la Forma Comune per sbloccare la Forma Rex.",
-                "info"
-            );
+            let msg = "Salva prima la Forma Elite per sbloccare la Forma Rex.";
+            if (!avail.rexPossible) {
+                msg = "La Forma Rex non è disponibile per questa Letalità.";
+            } else if (!this.savedFormsFlags.comune) {
+                msg = "Salva prima la Forma Comune e poi la Forma Elite per sbloccare la Forma Rex.";
+            }
+            window.AevumApp.showToast(msg, "info");
             return;
         }
 
         this.syncCurrentDomIntoCache();
 
-        const isFirstTimeElite = targetForm === "elite" && !this.savedFormsFlags.elite;
         const table = window.AevumData.LETHALITY_TABLE || {};
         const lethInfo = table[baseLeth] || table["2"];
 
         this.activeForm = targetForm;
         const effective = this.resolveEffectiveLayer(targetForm);
+        let didAutoUpdateElite = false;
 
         if (targetForm === "elite") {
             effective.lethality = baseLeth;
-            if (isFirstTimeElite && lethInfo) {
+            if (lethInfo) {
                 const maxPc = this.parseMaxPcFromRange(lethInfo.pc);
                 if (maxPc !== null) {
+                    const prevPcMax = String(effective.pcMax ?? "");
+                    const prevPcCurr = String(effective.pcCurr ?? "");
                     effective.pcMax = String(maxPc);
                     effective.pcCurr = String(maxPc);
+                    if (prevPcMax !== effective.pcMax || prevPcCurr !== effective.pcCurr) {
+                        didAutoUpdateElite = true;
+                    }
                 }
 
                 const minVuln = this.parseMinVulnFromRange(lethInfo.vuln);
                 const currentVulnCount = this.countListedVulnerabilities(effective.vulnerabilities);
                 if (minVuln === 0) {
-                    effective.vulnerabilities = "";
-                } else if (minVuln !== null) {
-                    window.AevumApp.showToast(
-                        `Forma Elite: vulnerabilità attuali impostate a ${currentVulnCount} (minimo tabella Letalità ${baseLeth}: ${minVuln}).`,
-                        "info"
+                    if (effective.vulnerabilities) {
+                        effective.vulnerabilities = "";
+                        didAutoUpdateElite = true;
+                    }
+                } else if (minVuln !== null && currentVulnCount > minVuln) {
+                    window.alert(
+                        `Forma Elite (Letalità ${baseLeth}): la Tabella 26.1 prevede un minimo di ${minVuln} vulnerabilità (attualmente impostate: ${currentVulnCount}).\n\nRicorda di ridurre manualmente le vulnerabilità nel campo apposito fino al minimo previsto.`
                     );
                 }
             }
@@ -567,9 +579,10 @@ window.AevumCreatureSheet = {
         this.updateFormControlsUI();
         this.isHydrating = false;
 
-        if (!this.isHydrating) {
-            window.AevumApp.snapshotActiveTab();
+        if (didAutoUpdateElite) {
+            this.edited();
         }
+        window.AevumApp.snapshotActiveTab();
     },
 
     syncCurrentDomIntoCache() {
@@ -594,6 +607,7 @@ window.AevumCreatureSheet = {
             this.savedFormsFlags.elite = true;
         } else if (this.activeForm === "rex") {
             this.savedFormsFlags.comune = true;
+            this.savedFormsFlags.elite = true;
             this.savedFormsFlags.rex = true;
         }
         this.updateFormControlsUI();
@@ -1089,7 +1103,9 @@ window.AevumCreatureSheet = {
         const targetLethality = this.getEvolvedLethality(baseComune.lethality, steps);
         if (!targetLethality) return null;
 
-        const sourceLayer = baseComune;
+        const sourceLayer = this.activeForm === "elite"
+            ? currentLayer
+            : this.resolveEffectiveLayer("elite");
 
         const targetData = {
             name: sharedName,
@@ -1259,7 +1275,7 @@ E. Ricompense (Modifiche / Aggiornamento Tabella % — Tiri: ${d.lootRolls || de
 F. Conoscenze & Punto Debole (Modifiche e Nuove Aggiunte): indica solo le voci aggiunte o aggiornate fino alla difficoltà "${tInfo.weak ?? "Difficile"}", includendo l'eventuale aggiornamento/aggiunta del Punto Debole a "${tInfo.weak ?? "Difficile"}". Per ciascuna voce indica:
    - Titolo, Difficoltà (fino a "${tInfo.weak ?? "Difficile"}")
    - Estratto narrativo (con eventuali indizi tattici impliciti), Fonte
-   - Bonus (ometti se non difficoltà "${info.weak}"; oppure inseriesci effetto/capacità/manovra/costrasto/evento unico)
+   - Bonus (ometti se non difficoltà "${tInfo.weak ?? "Difficile"}"; oppure inserisci effetto/capacità/manovra/contrasto/evento unico)
 G. Morfologia, Lore & Note del Giudice (Solo Aggiunte / Variazioni Rex): aggiunte o sfumature specifiche della variante Rex su Morfologia ed Etologia, Approfondimenti / Leggende / Curiosità e suggerimenti per il Master (tattica e gestione in scontro).`;
     },
 
@@ -1432,6 +1448,21 @@ G Morfologia ed Etologia, Approfondimenti / Leggende / Curiosità e suggerimenti
     },
 
     openAiPromptModal(mode = "current") {
+        if (mode === "rex") {
+            const baseLeth = this.activeForm === "comune"
+                ? document.getElementById("c_lethality").value
+                : ((this.formsCache.comune && this.formsCache.comune.lethality) || document.getElementById("c_lethality").value);
+            const avail = this.getFormAvailability(baseLeth, this.savedFormsFlags);
+            if (!avail.rexPossible) {
+                window.AevumApp.showToast("La Forma Rex non è disponibile per la Letalità attuale.", "info");
+                return;
+            }
+            if (!this.savedFormsFlags.elite || this.activeForm !== "rex") {
+                window.AevumApp.showToast("Salva prima la Forma Elite e seleziona la Forma Rex per generare il prompt.", "info");
+                return;
+            }
+        }
+
         const promptText = this.buildAiPromptText(mode);
         if (!promptText) {
             window.AevumApp.showToast("Questa forma non è disponibile per la Letalità attuale.", "info");
