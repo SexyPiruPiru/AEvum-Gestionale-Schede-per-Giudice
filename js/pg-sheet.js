@@ -4,6 +4,8 @@ window.AevumPgSheet = {
     debuffsState: {},
     portraitBase64: "",
     isHydrating: false,
+    artificesData: [],
+    _artificeModalState: null,
 
     escAttr(str) {
         return String(str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -13,7 +15,6 @@ window.AevumPgSheet = {
         return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     },
 
-    // In render(container, draftData, isSavedInDb, isDirty) — sostituisci le righe 16-47 con:
     render(container, draftData, isSavedInDb, isDirty) {
         const titleName = (draftData.name && draftData.name.trim()) ? draftData.name.trim() : "Nuovo PG";
 
@@ -32,6 +33,7 @@ window.AevumPgSheet = {
                     </span>
                 </h2>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="AevumPgSheet.exportPdf()">🖨️ Esporta PDF</button>
                     <button type="button" class="btn btn-danger btn-sm" onclick="AevumApp.requestDeleteActive()">🗑 Elimina</button>
                     <button type="button" class="btn btn-success btn-sm" onclick="AevumApp.saveActiveTab()">💾 Salva Scheda</button>
                 </div>
@@ -257,7 +259,7 @@ window.AevumPgSheet = {
                 </div>
 
                 <div class="card-box" style="margin-bottom:0;">
-                    <h4>Artifici</h4>
+                    <h4>Artifici &amp; Miscele</h4>
                     <div class="row">
                         <div class="field-group">
                             <label>Linea di Sangue:</label>
@@ -272,7 +274,10 @@ window.AevumPgSheet = {
                         </div>
                     </div>
                     <div id="artificesList" class="artifices-tiles-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; align-items:start;"></div>
-                    <button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="AevumPgSheet.openArtificeModal(null);">+ Aggiungi Artificio</button>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="AevumPgSheet.openArtificeModal(null);">+ Aggiungi Artificio / Miscela</button>
+                        <button type="button" class="btn btn-sm" onclick="AevumPgSheet.openArtificeGeneratorModal();">Crea Nuovo Artificio/Miscela</button>
+                    </div>
                 </div>
             </div>
 
@@ -286,7 +291,9 @@ window.AevumPgSheet = {
 
             <div class="save-bar">
                 <span style="font-size:12.5px; color:var(--text-secondary);">Scheda PG/PNG salvata localmente nel browser.</span>
-                <button type="button" class="btn btn-success" onclick="AevumApp.saveActiveTab()">💾 Salva Scheda</button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-success" onclick="AevumApp.saveActiveTab()">💾 Salva Scheda</button>
+                </div>
             </div>
         `;
 
@@ -415,7 +422,7 @@ window.AevumPgSheet = {
 
         const resContainer = document.getElementById("resContainer");
         resContainer.innerHTML = "";
-        ["VIG", "RIF", "INT", "PRE"].forEach((r) => {
+        window.AevumData.RES_KEYS.forEach((r) => {
             const div = document.createElement("div");
             div.className = "res-row";
             div.innerHTML = `
@@ -528,7 +535,7 @@ window.AevumPgSheet = {
         const v4 = parseInt(document.getElementById(`res_${r}_4`).value, 10) || 0;
         document.getElementById(`res_${r}_sum`).value = v1 + v2 + v3 + v4;
         let total = 0;
-        ["VIG", "RIF", "INT", "PRE"].forEach((k) => {
+        window.AevumData.RES_KEYS.forEach((k) => {
             total += parseInt(document.getElementById(`res_${k}_sum`).value, 10) || 0;
         });
         document.getElementById("totalResSum").textContent = total;
@@ -625,15 +632,35 @@ window.AevumPgSheet = {
 
     addPocketRow(pocketType, name = "", enc = "") {
         const container = document.getElementById(pocketType === "side" ? "sidePocketList" : "centralPocketList");
+        const targetType = pocketType === "side" ? "central" : "side";
+        const moveTitle = targetType === "central" ? "Sposta in Tasca Centrale" : "Sposta in Tasca Laterale";
         const div = document.createElement("div");
         div.className = "dynamic-row";
         div.innerHTML = `
             <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove(); AevumPgSheet.calcPocket('${pocketType}'); AevumPgSheet.edited();">🗑</button>
+            <button type="button" class="btn btn-secondary btn-sm" title="${moveTitle}" aria-label="${moveTitle}" onclick="AevumPgSheet.movePocketRow(this.parentElement, '${targetType}');">⇄</button>
             <input type="text" placeholder="Oggetto" value="${this.escAttr(name)}" style="flex:1;" oninput="AevumPgSheet.edited()">
             <input type="number" placeholder="Ing." value="${this.escAttr(enc)}" class="mono-input" style="width:72px; text-align:center;" oninput="AevumPgSheet.calcPocket('${pocketType}'); AevumPgSheet.edited();">
         `;
         container.appendChild(div);
         this.calcPocket(pocketType);
+    },
+
+    movePocketRow(rowEl, targetPocketType) {
+        if (!rowEl || (targetPocketType !== "side" && targetPocketType !== "central")) return;
+        const sourceList = rowEl.parentElement;
+        const sourcePocketType = sourceList && sourceList.id === "sidePocketList" ? "side" : "central";
+        if (sourcePocketType === targetPocketType) return;
+
+        const inputs = rowEl.querySelectorAll("input");
+        const name = inputs[0] ? inputs[0].value : "";
+        const enc = inputs[1] ? inputs[1].value : "";
+
+        rowEl.remove();
+        this.addPocketRow(targetPocketType, name, enc);
+        this.calcPocket(sourcePocketType);
+        this.calcPocket(targetPocketType);
+        this.edited();
     },
 
     calcPocket(pocketType) {
@@ -651,23 +678,6 @@ window.AevumPgSheet = {
         }
     },
 
-    MASTERY_PATHS: [
-        "Via della Sapienza",
-        "Via dell'Autorevolezza",
-        "Via del Maglio e dell'Incudine",
-        "Via dell'Ultimo Baluardo",
-        "Via del Maestro d'Armi",
-        "Via del Duellante",
-        "Via della Lama Leggera",
-        "Via della Furia",
-        "Via della Guardia di Lancia",
-        "Via del Tiratore",
-        "Via del Sangue e della Polvere",
-        "Via del Cavaliere",
-        "Via della Sentinella",
-        "Via dell'Avventuriero"
-    ],
-
     addMasteryRow(type = "Manovra", name = "", cost = "", effect = "", path = "") {
         const container = document.getElementById("masteryList");
         const card = document.createElement("div");
@@ -676,8 +686,8 @@ window.AevumPgSheet = {
         card.style.display = "flex";
         card.style.flexDirection = "column";
         card.style.gap = "8px";
-        const isKnownPath = this.MASTERY_PATHS.includes(path);
-        const pathOptions = this.MASTERY_PATHS.map((p) =>
+        const isKnownPath = window.AevumData.MASTERY_PATHS.includes(path);
+        const pathOptions = window.AevumData.MASTERY_PATHS.map((p) =>
             `<option value="${this.escAttr(p)}" ${path === p ? "selected" : ""}>${this.escHtml(p)}</option>`
         ).join("");
         const legacyOption = (!isKnownPath && path)
@@ -686,11 +696,7 @@ window.AevumPgSheet = {
         card.innerHTML = `
             <div class="sub-card-top">
                 <select class="mastery-type" onchange="AevumPgSheet.edited()">
-                    <option value="Manovra" ${type === "Manovra" ? "selected" : ""}>Manovra</option>
-                    <option value="Sinergia" ${type === "Sinergia" ? "selected" : ""}>Sinergia</option>
-                    <option value="Contrasto" ${type === "Contrasto" ? "selected" : ""}>Contrasto</option>
-                    <option value="Attiva" ${type === "Attiva" ? "selected" : ""}>Attiva</option>
-                    <option value="Passiva" ${type === "Passiva" ? "selected" : ""}>Passiva</option>
+                    ${window.AevumData.MASTERY_TYPES.map((o) => `<option value="${this.escAttr(o)}" ${type === o ? "selected" : ""}>${this.escHtml(o)}</option>`).join("")}
                 </select>
                 <input type="text" class="mastery-name" placeholder="Nome Maestria..." value="${this.escAttr(name)}" style="flex:2; min-width:130px; font-weight:600;" oninput="AevumPgSheet.edited()">
                 <div class="field-group">
@@ -744,9 +750,6 @@ window.AevumPgSheet = {
         if (el) el.textContent = total;
     },
 
-    artificesData: [],
-    _artificeModalState: null,
-
     artificeIconImg(filename, alt = "", size = 14) {
         const src = encodeURI(`icons/assets/${filename}`);
         return `<img src="${src}" alt="${this.escAttr(alt)}" style="width:${size}px; height:${size}px; object-fit:contain; display:inline-block; vertical-align:middle; flex-shrink:0;">`;
@@ -767,8 +770,12 @@ window.AevumPgSheet = {
             });
         }
 
+        const rawKind = String(raw.kind || raw.entry_type || raw.output_type || "").toLowerCase().trim();
+        const kind = (rawKind === "mixture" || rawKind === "miscela") ? "mixture" : "artifice";
+
         return {
             id: raw.id || ("art_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
+            kind,
             name: String(raw.name || "").trim(),
             level: String(raw.level || "").trim(),
             creation_time: String(raw.creation_time || "").trim(),
@@ -784,12 +791,23 @@ window.AevumPgSheet = {
         };
     },
 
+    setArtificeKind(idx, kind) {
+        if (idx < 0 || idx >= this.artificesData.length) return;
+        const normalizedKind = kind === "mixture" ? "mixture" : "artifice";
+        this.artificesData[idx] = this.normalizeArtifice({
+            ...this.artificesData[idx],
+            kind: normalizedKind
+        });
+        this.renderArtificesList();
+        this.edited();
+    },
+
     renderArtificesList() {
         const container = document.getElementById("artificesList");
         if (!container) return;
 
         if (!Array.isArray(this.artificesData) || this.artificesData.length === 0) {
-            container.innerHTML = `<div style="grid-column:1 / -1; padding:12px; border:1px dashed var(--border); border-radius:var(--radius-sm); color:var(--text-muted); font-size:12.5px; text-align:center;">Nessun artificio registrato. Clicca su <strong>+ Aggiungi Artificio</strong> per compilarne uno.</div>`;
+            container.innerHTML = `<div style="grid-column:1 / -1; padding:12px; border:1px dashed var(--border); border-radius:var(--radius-sm); color:var(--text-muted); font-size:12.5px; text-align:center;">Nessun artificio o miscela registrato. Clicca su <strong>+ Aggiungi Artificio / Miscela</strong> per compilarne uno.</div>`;
             return;
         }
 
@@ -798,6 +816,11 @@ window.AevumPgSheet = {
 
         container.innerHTML = this.artificesData.map((art, idx) => {
             const item = this.normalizeArtifice(art);
+            const isMixture = item.kind === "mixture";
+            const kindBadge = isMixture
+                ? `<span style="display:inline-flex; align-items:center; font-size:10.5px; font-weight:600; padding:2px 7px; border-radius:999px; background:rgba(16,185,129,0.18); color:#6ee7b7; border:1px solid rgba(16,185,129,0.35);">Miscela</span>`
+                : `<span style="display:inline-flex; align-items:center; font-size:10.5px; font-weight:600; padding:2px 7px; border-radius:999px; background:rgba(99,102,241,0.18); color:#a5b4fc; border:1px solid rgba(99,102,241,0.35);">Artificio</span>`;
+
             const specialTag = item.special_type === "special_reagent"
                 ? `<span style="display:inline-flex; align-items:center; gap:5px; font-size:10.5px; padding:2px 7px; border-radius:999px; background:rgba(168,85,247,0.18); color:#d8b4fe; border:1px solid rgba(168,85,247,0.35);">${this.artificeIconImg("reagente speciale.svg", "Reagente Speciale", 12)} Reagente Speciale</span>`
                 : (item.special_type === "artifact"
@@ -833,14 +856,19 @@ window.AevumPgSheet = {
                 <div class="artifice-tile" data-art-index="${idx}" style="background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-sm, 8px); padding:12px; margin:0;">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
                         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0;">
-                            <strong style="font-size:14.5px; color:var(--text-primary);">${this.escHtml(item.name || "Artificio senza nome")}</strong>
+                            <strong style="font-size:14.5px; color:var(--text-primary);">${this.escHtml(item.name || (isMixture ? "Miscela senza nome" : "Artificio senza nome"))}</strong>
+                            ${kindBadge}
                             ${item.level ? `<span class="mono" style="font-size:11px; padding:2px 7px; border-radius:5px; background:var(--bg-slate); border:1px solid var(--border); color:var(--accent-aether);">LV. ${this.escHtml(item.level)}</span>` : ""}
                             ${specialTag}
                             ${concealedTag}
                         </div>
-                        <div style="display:flex; gap:6px; align-items:center;">
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                            <select aria-label="Tipo voce" style="padding:3px 6px; font-size:11.5px;" onchange="AevumPgSheet.setArtificeKind(${idx}, this.value)">
+                                <option value="artifice" ${!isMixture ? "selected" : ""}>Artificio</option>
+                                <option value="mixture" ${isMixture ? "selected" : ""}>Miscela</option>
+                            </select>
                             <button type="button" class="btn btn-secondary btn-sm" onclick="AevumPgSheet.openArtificeModal(${idx})">✏️ Modifica</button>
-                            <button type="button" class="btn btn-danger btn-sm" title="Elimina artificio" onclick="AevumPgSheet.deleteArtifice(${idx})">🗑</button>
+                            <button type="button" class="btn btn-danger btn-sm" title="Elimina" onclick="AevumPgSheet.deleteArtifice(${idx})">🗑</button>
                         </div>
                     </div>
 
@@ -875,7 +903,6 @@ window.AevumPgSheet = {
         this.edited();
     },
 
-    //<option value="Manovra [Alchimia]">   per aggiungere opzioni
     openArtificeModal(editIdx = null) {
         const existingModal = document.getElementById("artificeEditorModal");
         if (existingModal) existingModal.remove();
@@ -896,24 +923,28 @@ window.AevumPgSheet = {
         modal.innerHTML = `
             <div style="background:var(--bg-card, #1b1e24); color:var(--text-primary, #f3f4f6); border:1px solid var(--border, rgba(255,255,255,0.16)); border-radius:10px; width:100%; max-width:680px; max-height:90vh; overflow-y:auto; padding:16px; box-shadow:0 18px 45px rgba(0,0,0,0.55);">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding-bottom:10px; border-bottom:1px solid var(--border-subtle, rgba(255,255,255,0.1)); margin-bottom:12px;">
-                    <h3 style="margin:0; font-size:16px;">${isEdit ? "Modifica Artificio" : "Nuovo Artificio"}</h3>
+                    <h3 style="margin:0; font-size:16px;">${isEdit ? "Modifica Artificio / Miscela" : "Nuovo Artificio / Miscela"}</h3>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="AevumPgSheet.closeArtificeModal()">✕</button>
                 </div>
 
-                <datalist id="artCreationTimeOpts">
-                </datalist>
-                <datalist id="artManifestationOpts">
-                </datalist>
-                <datalist id="artExhaustionOpts">
-                </datalist>
-                <datalist id="artCatalystOpts">
-                </datalist>
+                <datalist id="artCreationTimeOpts"></datalist>
+                <datalist id="artManifestationOpts"></datalist>
+                <datalist id="artExhaustionOpts"></datalist>
+                <datalist id="artCatalystOpts"></datalist>
 
                 <div style="display:flex; flex-direction:column; gap:12px;">
-                    <div style="display:flex; align-items:center; gap:10px; width:100%;">
-                        <div style="display:flex; align-items:center; gap:6px; flex:1 1 auto; min-width:0;">
+                    <div style="display:flex; align-items:center; gap:10px; width:100%; flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:6px; flex:1 1 200px; min-width:0;">
                             <label for="artModalName" style="flex-shrink:0; margin:0;">Nome:</label>
                             <input type="text" id="artModalName" placeholder="" value="${this.escAttr(base.name)}" style="flex:1 1 auto; min-width:0; width:100%;">
+                        </div>
+
+                        <div style="display:flex; align-items:center; gap:6px; flex:0 0 auto;">
+                            <label for="artModalKind" style="flex-shrink:0; margin:0;">Tipo:</label>
+                            <select id="artModalKind">
+                                <option value="artifice" ${base.kind !== "mixture" ? "selected" : ""}>Artificio</option>
+                                <option value="mixture" ${base.kind === "mixture" ? "selected" : ""}>Miscela</option>
+                            </select>
                         </div>
 
                         <div style="display:flex; align-items:center; gap:6px; flex:0 0 auto;">
@@ -980,7 +1011,7 @@ window.AevumPgSheet = {
 
                 <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px; padding-top:12px; border-top:1px solid var(--border-subtle);">
                     <button type="button" class="btn btn-secondary btn-sm" onclick="AevumPgSheet.closeArtificeModal()">Annulla</button>
-                    <button type="button" class="btn btn-success btn-sm" onclick="AevumPgSheet.saveArtificeFromModal()">💾 Conferma Artificio</button>
+                    <button type="button" class="btn btn-success btn-sm" onclick="AevumPgSheet.saveArtificeFromModal()">💾 Conferma</button>
                 </div>
             </div>
         `;
@@ -1029,8 +1060,14 @@ window.AevumPgSheet = {
 
     saveArtificeFromModal() {
         const name = (document.getElementById("artModalName")?.value || "").trim();
+        const kind = document.getElementById("artModalKind")?.value || "artifice";
         if (!name) {
-            if (window.AevumApp) window.AevumApp.showToast("Inserisci il nome dell'artificio.", "error");
+            if (window.AevumApp) {
+                window.AevumApp.showToast(
+                    kind === "mixture" ? "Inserisci il nome della miscela." : "Inserisci il nome dell'artificio.",
+                    "error"
+                );
+            }
             return;
         }
 
@@ -1046,6 +1083,7 @@ window.AevumPgSheet = {
 
         const record = this.normalizeArtifice({
             id: prevId,
+            kind,
             name,
             level: document.getElementById("artModalLevel")?.value || "",
             creation_time: document.getElementById("artModalCreationTime")?.value || "",
@@ -1077,7 +1115,7 @@ window.AevumPgSheet = {
         const vocationSel = document.getElementById("vocation_select").value;
 
         const resData = {};
-        ["VIG", "RIF", "INT", "PRE"].forEach((r) => {
+        window.AevumData.RES_KEYS.forEach((r) => {
             resData[r] = [
                 document.getElementById(`res_${r}_1`).value,
                 document.getElementById(`res_${r}_2`).value,
@@ -1224,6 +1262,16 @@ window.AevumPgSheet = {
         };
     },
 
+    async exportPdf(overrideOptions = null) {
+        if (!window.AevumPgPdfLayout || typeof window.AevumPgPdfLayout.export !== "function") {
+            if (window.AevumApp) window.AevumApp.showToast("Modulo layout PDF non caricato.", "error");
+            return;
+        }
+        const activeId = window.AevumApp && window.AevumApp.activeTabId ? window.AevumApp.activeTabId : null;
+        const data = this.collectData(activeId);
+        await window.AevumPgPdfLayout.export(data, overrideOptions);
+    },
+
     hydrate(c) {
         this.isHydrating = true;
         const d = c || {};
@@ -1281,7 +1329,7 @@ window.AevumPgSheet = {
         }
         this.renumberMadness();
 
-        ["VIG", "RIF", "INT", "PRE"].forEach((k) => {
+        window.AevumData.RES_KEYS.forEach((k) => {
             const vals = (d.res && d.res[k]) || ["", "", "", "", ""];
             document.getElementById(`res_${k}_1`).value = vals[0] || "";
             document.getElementById(`res_${k}_2`).value = vals[1] || "";
@@ -1381,5 +1429,110 @@ window.AevumPgSheet = {
     edited() {
         if (this.isHydrating) return;
         window.AevumApp.onActiveSheetEdited();
+    },
+
+    openArtificeGeneratorModal() {
+        const existing = document.getElementById("artificePromptCreatorModal");
+        if (existing) existing.remove();
+
+        const data = window.AevumData || {};
+        const defaultBlood = document.getElementById("artifice_bloodline")?.value;
+        const initialBlood = (defaultBlood && defaultBlood !== "-")
+            ? defaultBlood
+            : ((data.BLOODLINES_LIST && data.BLOODLINES_LIST[0]) || "Elementalismo");
+
+        const bloodOpts = (data.BLOODLINES_LIST || []).map((b) =>
+            `<option value="${this.escAttr(b)}" ${b === initialBlood ? "selected" : ""}>${this.escHtml(b)}</option>`
+        ).join("");
+
+        const levelOpts = (data.ARTIFICE_LEVELS || ["1", "2", "3", "4", "5", "6"]).map((lv) =>
+            `<option value="${this.escAttr(lv)}">Livello ${this.escHtml(lv)}</option>`
+        ).join("");
+
+        const modal = document.createElement("div");
+        modal.id = "artificePromptCreatorModal";
+        modal.className = "modal-backdrop open";
+        modal.onclick = (ev) => {
+            if (ev.target === modal) this.closeArtificeGeneratorModal();
+        };
+
+        modal.innerHTML = `
+            <div class="modal-card" style="max-width: 620px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <h3 style="margin:0;">✨ Crea Nuovo Artificio / Miscela</h3>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="AevumPgSheet.closeArtificeGeneratorModal()">✕</button>
+                </div>
+                <p style="margin-bottom:12px; font-size:12.5px; color:var(--text-secondary);">
+                    Seleziona se generare un <strong>Artificio</strong> o una <strong>Miscela</strong>, imposta <strong>Livello</strong>, <strong>Linea di Sangue</strong> e descrivi l'<strong>Effetto</strong> come linea guida.
+                </p>
+
+                <div style="display:flex; flex-direction:column; gap:12px;">
+                    <div class="row" style="margin:0; gap:10px; flex-wrap:wrap;">
+                        <div class="field-group" style="flex:1; min-width:170px;">
+                            <label for="genOutputType">Output:</label>
+                            <select id="genOutputType" style="flex:1;">
+                                <option value="artifice">Artificio</option>
+                                <option value="mixture">Miscela</option>
+                            </select>
+                        </div>
+
+                        <div class="field-group" style="flex:1; min-width:150px;">
+                            <label for="genArtificeLevel">Livello:</label>
+                            <select id="genArtificeLevel" style="flex:1;">
+                                ${levelOpts}
+                            </select>
+                        </div>
+
+                        <div class="field-group" style="flex:1.4; min-width:180px;">
+                            <label for="genArtificeBloodline">Linea di Sangue:</label>
+                            <select id="genArtificeBloodline" style="flex:1;">
+                                ${bloodOpts}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="field-group" style="flex-direction:column; align-items:stretch; gap:6px;">
+                        <label for="genArtificeEffect">Effetto (linea guida):</label>
+                        <textarea id="genArtificeEffect" rows="4" placeholder=""></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-actions" style="margin-top:14px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="AevumPgSheet.closeArtificeGeneratorModal()">Annulla</button>
+                    <button type="button" class="btn btn-success btn-sm" onclick="AevumPgSheet.generateArtificeOrMixturePrompt()">✨ Genera Prompt IA</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+    },
+
+    closeArtificeGeneratorModal() {
+        const modal = document.getElementById("artificePromptCreatorModal");
+        if (modal) modal.remove();
+    },
+
+    generateArtificeOrMixturePrompt() {
+        if (!window.AevumPrompts || !window.AevumPrompts.artificeOrMixture) {
+            if (window.AevumApp) window.AevumApp.showToast("Modulo ai-prompts.js non caricato.", "error");
+            return;
+        }
+
+        const outputType = document.getElementById("genOutputType")?.value || "artifice";
+        const level = document.getElementById("genArtificeLevel")?.value || "1";
+        const bloodline = document.getElementById("genArtificeBloodline")?.value || "Elementalismo";
+        const effectGuideline = document.getElementById("genArtificeEffect")?.value || "";
+
+        const promptText = window.AevumPrompts.artificeOrMixture.build({
+            outputType,
+            level,
+            bloodline,
+            effectGuideline
+        });
+
+        this.closeArtificeGeneratorModal();
+
+        const titles = window.AevumPrompts.titles;
+        window.AevumPrompts.openModal(outputType === "mixture" ? titles.mixture : titles.artifice, promptText);
     }
 };

@@ -62,12 +62,8 @@ window.AevumCreatureSheet = {
     countListedVulnerabilities(vulnText) {
         const str = String(vulnText || "").trim();
         if (!str) return 0;
-        const knownTypes = [
-            "Corrosivo", "Infezione", "Contundente", "Perforante",
-            "Gelo", "Tagliente", "Folgorante", "Tossico", "Ustione"
-        ];
         const lower = str.toLowerCase();
-        const matched = knownTypes.filter((t) => lower.includes(t.toLowerCase()));
+        const matched = window.AevumData.DAMAGE_TYPES.filter((t) => lower.includes(t.toLowerCase()));
         if (matched.length > 0) return matched.length;
         return str.split(/[,;/\n]+/).map((s) => s.trim()).filter(Boolean).length;
     },
@@ -75,7 +71,6 @@ window.AevumCreatureSheet = {
     getFormAvailability(baseLethality, savedFlags) {
         const rexLeth = this.getEvolvedLethality(baseLethality, 1);
 
-        const elitePossible = true;
         const rexPossible = rexLeth !== null;
 
         const eliteUnlocked = Boolean(savedFlags.comune);
@@ -84,7 +79,6 @@ window.AevumCreatureSheet = {
         return {
             eliteLeth: baseLethality,
             rexLeth,
-            elitePossible,
             rexPossible,
             eliteUnlocked,
             rexUnlocked
@@ -127,6 +121,10 @@ window.AevumCreatureSheet = {
         this.isOrderingKnowledge = false;
         const titleName = (draftData.name && draftData.name.trim()) ? draftData.name.trim() : "Nuova Creatura";
 
+        const phylumOpts = window.AevumData.PHYLUM_LIST.map((p) => `<option value="${this.escAttr(p)}"></option>`).join("");
+        const sizeOpts = window.AevumData.SIZE_LIST.map((sz) => `<option value="${sz}">${sz}</option>`).join("");
+        const lethOpts = window.AevumData.LETHALITY_LIST.map((l) => `<option value="${l}">${l}</option>`).join("");
+
         container.innerHTML = `
             <div class="sheet-header-bar">
                 <h2 class="sheet-header-title">
@@ -165,44 +163,19 @@ window.AevumCreatureSheet = {
                                 <div class="field-group">
                                     <label>Tipo:</label>
                                     <input type="text" id="c_category" list="phylumSuggestions" placeholder="Es: Bestia" style="width:155px;" oninput="AevumCreatureSheet.edited()">
-                                    <datalist id="phylumSuggestions">
-                                        <option value="Assemblato"></option>
-                                        <option value="Bestia"></option>
-                                        <option value="Civilizzato"></option>
-                                        <option value="Drago"></option>
-                                        <option value="Infuso"></option>
-                                        <option value="Morbo"></option>
-                                        <option value="Ritornato"></option>
-                                    </datalist>
+                                    <datalist id="phylumSuggestions">${phylumOpts}</datalist>
                                 </div>
                                 <div class="field-group">
                                     <label>Taglia:</label>
                                     <select id="c_size" onchange="AevumCreatureSheet.edited(); AevumCreatureSheet.updateGuide();">
                                         <option value="-">- Seleziona -</option>
-                                        <option value="Minuscola">Minuscola</option>
-                                        <option value="Piccola">Piccola</option>
-                                        <option value="Media">Media</option>
-                                        <option value="Grande">Grande</option>
-                                        <option value="Enorme">Enorme</option>
-                                        <option value="Mastodontica">Mastodontica</option>
-                                        <option value="Colossale">Colossale</option>
+                                        ${sizeOpts}
                                     </select>
                                 </div>
                                 <div class="field-group">
                                     <label>Letalità:</label>
                                     <select id="c_lethality" class="mono-input" onchange="AevumCreatureSheet.onLethalityChanged()">
-                                        <option value="Innocuo">Innocuo</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                        <option value="4">4</option>
-                                        <option value="5">5</option>
-                                        <option value="6">6</option>
-                                        <option value="7">7</option>
-                                        <option value="8">8</option>
-                                        <option value="9">9</option>
-                                        <option value="10">10</option>
-                                        <option value="Mortale">Mortale</option>
+                                        ${lethOpts}
                                     </select>
                                 </div>
                                 <div class="field-group">
@@ -718,21 +691,18 @@ window.AevumCreatureSheet = {
         const card = document.createElement("div");
         card.className = "sub-card maneuver-item";
         card.style.margin = "0";
+        card.style.position = "relative";
         card.style.display = "flex";
         card.style.flexDirection = "column";
         card.style.gap = "8px";
         const t = data.type || "MANOVRA [ATTACCO]";
         card.innerHTML = `
-            <div class="sub-card-top">
-                <input type="text" class="m-name" placeholder="Nome Manovra" value="${this.escAttr(data.name)}" style="flex:1.5; min-width:130px; font-weight:600;" oninput="AevumCreatureSheet.edited()">
-                <select class="m-type" onchange="AevumCreatureSheet.edited()">
-                    <option value="MANOVRA [ATTACCO]" ${t === "MANOVRA [ATTACCO]" ? "selected" : ""}>MANOVRA [ATTACCO]</option>
-                    <option value="MANOVRA [MAESTRIA]" ${t === "MANOVRA [MAESTRIA]" ? "selected" : ""}>MANOVRA [MAESTRIA]</option>
-                    <option value="MANOVRA [LOTTA]" ${t === "MANOVRA [LOTTA]" ? "selected" : ""}>MANOVRA [LOTTA]</option>
-                    <option value="Contrasto" ${t === "Contrasto" ? "selected" : ""}>Contrasto</option>
-                    <option value="Sinergia" ${t === "Sinergia" ? "selected" : ""}>Sinergia</option>
+            <button type="button" class="btn btn-danger btn-sm" title="Elimina manovra" aria-label="Elimina manovra" style="position:absolute; top:8px; right:8px;" onclick="this.closest('.maneuver-item').remove(); AevumCreatureSheet.edited();">🗑</button>
+            <div style="display:flex; flex-direction:column; gap:6px; padding-right:38px;">
+                <input type="text" class="m-name" placeholder="Nome Manovra" value="${this.escAttr(data.name)}" style="width:100%; font-weight:600;" oninput="AevumCreatureSheet.edited()">
+                <select class="m-type" style="width:100%;" onchange="AevumCreatureSheet.edited()">
+                    ${window.AevumData.MANEUVER_TYPES.map((o) => `<option value="${this.escAttr(o)}" ${t === o ? "selected" : ""}>${this.escHtml(o)}</option>`).join("")}
                 </select>
-                <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.maneuver-item').remove(); AevumCreatureSheet.edited();">🗑</button>
             </div>
             <div class="row" style="margin:0; gap:6px; flex-wrap:wrap;">
                 <input type="text" class="m-range" placeholder="Portata / Gittata" value="${this.escAttr(data.range)}" style="flex:1; min-width:110px;" oninput="AevumCreatureSheet.edited()">
@@ -860,11 +830,7 @@ window.AevumCreatureSheet = {
                 </span>
                 <input type="text" class="k-title" placeholder="Titolo Conoscenza" value="${this.escAttr(data.title)}" style="flex:1.4; min-width:130px; font-weight:600;" oninput="AevumCreatureSheet.edited()">
                 <select class="k-diff" onchange="AevumCreatureSheet.edited()">
-                    <option value="Semplice" ${diff === "Semplice" ? "selected" : ""}>Semplice</option>
-                    <option value="Media" ${diff === "Media" ? "selected" : ""}>Media</option>
-                    <option value="Difficile" ${diff === "Difficile" ? "selected" : ""}>Difficile</option>
-                    <option value="Ardua" ${diff === "Ardua" ? "selected" : ""}>Ardua</option>
-                    <option value="Eroica" ${diff === "Eroica" ? "selected" : ""}>Eroica</option>
+                    ${window.AevumData.KNOWLEDGE_DIFFICULTIES.map((o) => `<option value="${this.escAttr(o)}" ${diff === o ? "selected" : ""}>${this.escHtml(o)}</option>`).join("")}
                 </select>
                 <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.know-item').remove(); AevumCreatureSheet.updateKnowledgeOrderUI(); AevumCreatureSheet.edited();">🗑</button>
             </div>
@@ -1091,9 +1057,6 @@ window.AevumCreatureSheet = {
     },
 
     getEvolutionContext(steps) {
-        const sharedName = document.getElementById("c_name").value.trim();
-        const sharedEpithet = document.getElementById("c_epithet").value.trim();
-        const sharedCategory = document.getElementById("c_category").value.trim();
         const currentLayer = this.collectLayerFromDom();
 
         const baseComune = this.activeForm === "comune"
@@ -1107,344 +1070,35 @@ window.AevumCreatureSheet = {
             ? currentLayer
             : this.resolveEffectiveLayer("elite");
 
-        const targetData = {
-            name: sharedName,
-            epithet: sharedEpithet,
-            category: sharedCategory,
-            ...sourceLayer,
-            lethality: targetLethality
-        };
-
         const table = window.AevumData.LETHALITY_TABLE || {};
-        const targetInfo = table[targetLethality] || table["2"];
-        const baseInfo = table[baseComune.lethality] || table["2"];
 
         return {
-            steps,
-            baseComune,
             sourceLayer,
-            targetData,
             baseLethality: baseComune.lethality,
-            sourceLethality: sourceLayer.lethality,
             targetLethality,
-            baseInfo,
-            targetInfo
+            baseInfo: table[baseComune.lethality] || table["2"],
+            targetInfo: table[targetLethality] || table["2"]
         };
     },
 
-    buildRexAiPromptText() {
-        const ctx = this.getEvolutionContext(1);
-        if (!ctx) return "";
-
-        const {
-            sourceLayer: d,
-            baseLethality,
-            targetLethality,
-            baseInfo,
-            targetInfo
-        } = ctx;
-
-        const sharedName = document.getElementById("c_name")?.value.trim() || d.name || "[Non indicato]";
-        const sharedEpithet = document.getElementById("c_epithet")?.value.trim() || d.epithet || "[Non indicato]";
-        const sharedCategory = document.getElementById("c_category")?.value.trim() || d.category || "[Non indicato]";
-
-        const table = window.AevumData?.LETHALITY_TABLE || {};
-        const bInfo = baseInfo || table[baseLethality] || {};
-        const tInfo = targetInfo || table[targetLethality] || {};
-
-        const rarityTable = window.AevumData?.LETHALITY_LOOT_RARITY_TABLE || {};
-        const targetRarityInfo = rarityTable[targetLethality] || null;
-        const rexAllowedRarity = targetRarityInfo?.allowed || "A, B, C, D, E, F, Unica";
-        const rexMaxRarity = targetRarityInfo?.maxRarity || "Unica";
-
-        const lootRollsBySize = {
-            "Minuscola": "X1",
-            "Piccola": "X2",
-            "Media": "X3",
-            "Grande": "X5",
-            "Enorme": "X6",
-            "Mastodontica": "X8",
-            "Colossale": "X10"
-        };
-        const defaultLootRolls = lootRollsBySize[d.size] || "X3";
-
-        const rulesObj = window.AevumData?.RULES_REFERENCE_FOR_AI || {};
-
-        const contextBlob = [
-            sharedName, sharedEpithet, sharedCategory,
-            d.size, d.movement, d.languages, d.habitat,
-            d.vulnerabilities, d.tolerances, d.immunities,
-            d.description, d.morphology, d.loreExtra, d.gmNotes,
-            ...(d.maneuvers || []).map((m) => `${m.name || ""} ${m.type || ""} ${m.damage || ""} ${m.crit || ""} ${m.desc || ""}`),
-            ...(d.peculiarities || []).map((p) => `${p.name || ""} ${p.desc || ""}`)
-        ].filter(Boolean).join(" ").toLowerCase();
-
-        const selectedRules = [...(rulesObj.core || [])];
-        (rulesObj.contextual || []).forEach((rule) => {
-            if (Array.isArray(rule.keywords) && rule.keywords.some((kw) => contextBlob.includes(kw))) {
-                selectedRules.push(rule.text);
-            }
-        });
-
-        const resKeys = window.AevumData?.RES_KEYS || ["VIG", "RIF", "INT", "PRE"];
-        const resDetails = resKeys.map((k) => {
-            const b = parseInt(d.resistances?.[k]?.base, 10) || 0;
-            const m = parseInt(d.resistances?.[k]?.mod, 10) || 0;
-            return { key: k, tot: b + m };
-        });
-        const baseResSum = resDetails.reduce((acc, r) => acc + r.tot, 0);
-        const resLine = resDetails.map((r) => `${r.key}: ${r.tot}`).join(" | ");
-
-        const macroAreas = window.AevumData?.MACRO_AREAS || ["Vigore", "Riflessi", "Intuito", "Prestigio"];
-        const diceLine = macroAreas
-            .map((area) => `${area}: ${d.dice?.[area]?.die || "—"}${d.dice?.[area]?.note ? ` (${d.dice[area].note})` : ""}`)
-            .join(" | ");
-
-        const formatListOrNone = (arr, formatter, emptyLabel = "Nessuno/a presente") =>
-            (arr && arr.length > 0) ? arr.map(formatter).join("\n") : `- ${emptyLabel}`;
-
-        const baseManeuversText = formatListOrNone(
-            d.maneuvers,
-            (m) => `  • ${m.name || "Senza nome"} [${m.type || "MANOVRA [ATTACCO]"}] | Portata: ${m.range || "-"} | Danni: ${m.damage || "-"} | Critico: ${m.crit || "-"} | Effetto: ${m.desc || "-"}`
-        );
-
-        const basePeculiaritiesText = formatListOrNone(
-            d.peculiarities,
-            (p) => `  • ${p.name || "Tratto"}: ${p.desc || "-"}`
-        );
-
-        const baseLootText = formatListOrNone(
-            d.loot,
-            (l) => `  • [${l.range || "?"}] ${l.item || "?"}${l.value ? ` (${l.value})` : ""}${l.note ? ` — ${l.note}` : ""}`
-        );
-
-        const baseKnowledgeText = formatListOrNone(
-            d.knowledge,
-            (k) => `  • [${k.difficulty || "?"}${k.skill ? ` - ${k.skill}` : ""}] ${k.title || "Voce"}: ${k.benefit || k.quote || "-"}`
-        );
-
-        const rarityConstraintLine = targetRarityInfo
-            ? `- Rarità Ricompense consentite per Letalità ${targetLethality}: ${targetRarityInfo.allowed} (Max: ${targetRarityInfo.maxRarity}) — ${targetRarityInfo.note}`
-            : `- Rarità Ricompense: assegna un singolo grado di rarità per fascia coerente con la Letalità ${targetLethality}.`;
-
-        return `Sei un Game Designer esperto per il gioco di ruolo "Aevum: I Frammenti dell'Anima".
-Devi generare in italiano l'aggiornamento per la variante REX (evoluzione +1 Letalità: da ${baseLethality} a ${targetLethality}) a partire dalla creatura base fornita.
-
-VINCOLO FONDAMENTALE DI OUTPUT:
-Restituisci SOLAMENTE le modifiche e le aggiunte rispetto alla creatura base.
-Non riscrivere per intero le sezioni o le voci che rimangono invariate: per ogni campo o voce modificata indica chiaramente cosa cambia (es. "Valore base → Nuovo valore") e elenca separatamente solo le nuove aggiunte. Se una sezione non ha modifiche o aggiunte rispetto alla base, scrivi esplicitamente "Nessuna modifica o aggiunta rispetto alla base."
-
-=== REGOLE DI RIFERIMENTO PERTINENTI ===
-${(selectedRules || []).map((r) => `- ${r}`).join("\n")}
-${rarityConstraintLine}
-=== CONFRONTO PARAMETRI (TABELLA 26.1) ===
-- Creatura Base (Letalità ${baseLethality}): PC ${bInfo.pc ?? "-"} | DPT ${bInfo.dpt ?? "-"} | Somma Res. ${bInfo.resSum ?? "Libera"} | Dadi ${bInfo.d1 ?? "-"}/${bInfo.d2 ?? "-"}/${bInfo.d3 ?? "-"}/${bInfo.d4 ?? "-"} | Tol/Vul/Imm ${bInfo.tol ?? "-"}/${bInfo.vuln ?? "-"}/${bInfo.imm ?? "-"} | Manovre ${bInfo.man ?? "-"} | P. Debole ${bInfo.weak ?? "-"} | Taglia Max ${bInfo.size ?? "-"}
-- Target REX (Letalità ${targetLethality}): PC ${tInfo.pc ?? "-"} | DPT ${tInfo.dpt ?? "-"} | Somma Res. ${tInfo.resSum ?? "Libera"} | Dadi ${tInfo.d1 ?? "-"}/${tInfo.d2 ?? "-"}/${tInfo.d3 ?? "-"}/${tInfo.d4 ?? "-"} | Tol/Vul/Imm ${tInfo.tol ?? "-"}/${tInfo.vuln ?? "-"}/${tInfo.imm ?? "-"} | Manovre ${tInfo.man ?? "-"} | P. Debole ${tInfo.weak ?? "-"} | Taglia Max ${tInfo.size ?? "-"}
-
-=== DATI CREATURA BASE (RIFERIMENTO DI PARTENZA) ===
-- Nome Creatura (invariato): ${sharedName}
-- Nome Scientifico (invariato): ${sharedEpithet}
-- Tipo / Phylum (invariato): ${sharedCategory}
-- Taglia attuale: ${d.size || "-"} | Letalità base: ${baseLethality} | Manovre/Round base: ${d.maneuversPerRound || bInfo.man || "-"}
-- Movimento [Base]: ${d.movement || "-"} | Linguaggi: ${d.languages || "-"} | Habitat / Regione: ${d.habitat || "-"}
-- Vulnerabilità base: ${d.vulnerabilities || "-"} | Tolleranze base: ${d.tolerances || "-"} | Immunità base: ${d.immunities || "-"}
-- PC Max base: ${d.pcMax || "-"} | PM Max base: ${d.pmMax || "-"}
-- Resistenze base (Somma: ${baseResSum}): ${resLine}
-- Dadi Abilità base: ${diceLine}
-- Tiri Ricompense base: ${d.lootRolls || "-"}
-- Descrizione base: ${d.description?.trim() || "-"}
-- Morfologia ed Etologia base: ${d.morphology?.trim() || "-"}
-- Approfondimenti / Leggende / Curiosità base: ${d.loreExtra?.trim() || "-"}
-- Note del Giudice base: ${d.gmNotes?.trim() || "-"}
-- Manovre base:
-${baseManeuversText}
-- Peculiarità base:
-${basePeculiaritiesText}
-- Ricompense base:
-${baseLootText}
-- Conoscenze base:
-${baseKnowledgeText}
-
-=== OUTPUT RICHIESTO (SOLO MODIFICHE E AGGIUNTE PER FORMA REX) ===
-Restituisci in modo ordinato e pronto per la trascrizione nella scheda SOLO ciò che cambia o si aggiunge rispetto alla creatura base (Letalità ${baseLethality} → ${targetLethality}):
-A. Identità (Solo Modifiche): indica unicamente i campi di identità che cambiano rispetto alla base (es. Letalità: ${baseLethality} → ${targetLethality}, Taglia, Manovre/Round, Movimento [Base], Linguaggi, Habitat / Regione, Vulnerabilità, Tolleranze, Immunità, Descrizione). Ometti i campi invariati.
-B. Statistiche (Solo Modifiche): indica unicamente i valori numerici o i dadi modificati rispetto alla base (PC Max, PM Max, Resistenze VIG/RIF/INT/PRE con somma totale verificata rispetto al target ${tInfo.resSum ?? "Libera"}, Dadi Abilità Vigore/Riflessi/Intuito/Prestigio).
-C. Manovre (Modifiche e Nuove Aggiunte): per le manovre base modificate indica solo i campi che cambiano ("valore base → nuovo valore", con Danni coerenti con DPT ${tInfo.dpt ?? "-"} e formato tipo "12 danni [Ferita / Tagliente]"); elenca separatamente le nuove manovre Rex con Nome Manovra, Tipo di Manovra, Portata / Gittata, Danni, Risultato Critico e Descrizione / Effetto.
-D. Peculiarità (Modifiche e Nuove Aggiunte): indica solo le peculiarità modificate o aggiunte (2–4 voci brevi complessive o nuove, 2–4 righe ciascuna, senza etichette tipo "Passiva"/"Attiva"), ciascuna con nome evocativo, innesco chiaro ("Fintanto che...", "Al termine del Turno...", "Entro Xm...") ed effetto meccanico preciso.
-E. Ricompense (Modifiche / Aggiornamento Tabella % — Tiri: ${d.lootRolls || defaultLootRolls}): indica solo le modifiche/aggiunte o la tabella % aggiornata (1%–100% continua e non sovrapposta, se rivista per Rex) con Intervallo %, Oggetto / Reagente, Rarità (un singolo grado scelto esclusivamente tra: ${rexAllowedRarity}; non superare mai ${rexMaxRarity} ed evita combinazioni con slash tipo E/F), Valore (Basso / Medio/Basso / Medio / Medio/Alto / Alto / Molto Alto) e, per le voci più rare (entro ${rexMaxRarity}), Effetto.
-F. Conoscenze & Punto Debole (Modifiche e Nuove Aggiunte): indica solo le voci aggiunte o aggiornate fino alla difficoltà "${tInfo.weak ?? "Difficile"}", includendo l'eventuale aggiornamento/aggiunta del Punto Debole a "${tInfo.weak ?? "Difficile"}". Per ciascuna voce indica:
-   - Titolo, Difficoltà (fino a "${tInfo.weak ?? "Difficile"}")
-   - Estratto narrativo (con eventuali indizi tattici impliciti), Fonte
-   - Bonus (ometti se non difficoltà "${tInfo.weak ?? "Difficile"}"; oppure inserisci effetto/capacità/manovra/contrasto/evento unico)
-G. Morfologia, Lore & Note del Giudice (Solo Aggiunte / Variazioni Rex): aggiunte o sfumature specifiche della variante Rex su Morfologia ed Etologia, Approfondimenti / Leggende / Curiosità e suggerimenti per il Master (tattica e gestione in scontro).`;
-    },
-
+    // Raccoglie i dati dalla scheda; il testo del prompt è in ai-prompts.js
     buildAiPromptText(mode = "current") {
+        const name = document.getElementById("c_name").value.trim();
+        const epithet = document.getElementById("c_epithet").value.trim();
+        const category = document.getElementById("c_category").value.trim();
+
         if (mode === "rex") {
-            return this.buildRexAiPromptText();
+            const context = this.getEvolutionContext(1);
+            if (!context) return "";
+            return window.AevumPrompts.creature.buildRex({ context, shared: { name, epithet, category } });
         }
 
-        const layer = this.collectLayerFromDom();
-        const d = {
-            name: document.getElementById("c_name").value.trim(),
-            epithet: document.getElementById("c_epithet").value.trim(),
-            category: document.getElementById("c_category").value.trim(),
-            ...layer
-        };
-
-        const table = window.AevumData.LETHALITY_TABLE || {};
-        const info = table[d.lethality] || table["2"];
-        const rarityTable = window.AevumData.LETHALITY_LOOT_RARITY_TABLE || {};
-        const lootRarityInfo = rarityTable[d.lethality] || rarityTable["2"] || {
-            allowed: "A, B, C",
-            maxRarity: "C",
-            note: "Rarità consentite: A, B o C (massimo C)."
-        };
-        const rulesObj = window.AevumData.RULES_REFERENCE_FOR_AI || {};
-        const phylaList = window.AevumData.PHYLUM_LIST || [];
-        const phylumNotes = window.AevumData.PHYLUM_NOTES || {};
-
-        const contextBlob = [
-            d.name, d.epithet, d.category, d.movement, d.habitat,
-            d.vulnerabilities, d.tolerances, d.immunities, d.description,
-            ...d.maneuvers.map((m) => `${m.name} ${m.desc} ${m.crit} ${m.damage}`),
-            ...d.peculiarities.map((p) => `${p.name} ${p.desc}`)
-        ].filter(Boolean).join(" ").toLowerCase();
-
-        const selectedRules = [...(rulesObj.core || [])];
-        (rulesObj.contextual || []).forEach((rule) => {
-            if (rule.keywords.some((kw) => contextBlob.includes(kw))) {
-                selectedRules.push(rule.text);
-            }
+        return window.AevumPrompts.creature.build({
+            name,
+            epithet,
+            category,
+            ...this.collectLayerFromDom()
         });
-
-        const catLower = (d.category || "").trim().toLowerCase();
-        const matchedPhylum = phylaList.find((p) => p.toLowerCase() === catLower);
-        let phylumSection = "";
-        if (matchedPhylum && phylumNotes[matchedPhylum]) {
-            phylumSection = `\n=== NOTA PHYLUM (${matchedPhylum.toUpperCase()}) ===\n- ${matchedPhylum}: ${phylumNotes[matchedPhylum]}\n`;
-        } else if (!d.category && phylaList.length > 0) {
-            const notesLines = phylaList
-                .map((p) => phylumNotes[p] ? `- ${p}: ${phylumNotes[p]}` : `- ${p}`)
-                .join("\n");
-            phylumSection = `\n=== RIFERIMENTO PHYLUM UFFICIALI ===\n${notesLines}\n`;
-        } else if (d.category && !matchedPhylum) {
-            selectedRules.unshift(
-                `Tipo indicato in scheda: "${d.category}". Mantieni questa dicitura e indica anche quale Phylum ufficiale (o combinazione, es. Ritornato/Morbo) tra [${phylaList.join(", ")}] sia più aderente.`
-            );
-        }
-
-        const identityLines = [
-            `- Nome Creatura: ${d.name || "[Da inventare — mantieni vuoto/da proporre se non già fissato]"}`,
-            `- Nome Scientifico: ${d.epithet || "[Da inventare in latino]"}`,
-            `- Tipo (Phylum): ${d.category || (`[Da definire scegliendo tra: ${phylaList.join(", ")}]`)}`,
-            `- Taglia: ${d.size !== "-" ? d.size : `[Da definire — Max consigliata: ${info.size}]`}`,
-            `- Letalità: ${d.lethality}`,
-            `- Manovre per Round: ${d.maneuversPerRound || info.man}`,
-            `- Movimento [Base]: ${d.movement || "[Da definire, es. 6m]"}`,
-            `- Linguaggi: ${d.languages || "Nessuno"}`,
-            `- Habitat / Regione: ${d.habitat || "[Da definire]"}`
-        ].join("\n");
-
-        const resValues = window.AevumData.RES_KEYS.map((k) => {
-            const b = parseInt(d.resistances[k]?.base, 10) || 0;
-            const m = parseInt(d.resistances[k]?.mod, 10) || 0;
-            return { key: k, b, m, tot: b + m };
-        });
-        const totalResSet = resValues.reduce((acc, r) => acc + r.tot, 0);
-        const resLine = totalResSet > 0
-            ? resValues.map((r) => `${r.key}: ${r.tot} (Base ${r.b}${r.m ? `, Mod ${r.m >= 0 ? "+" : ""}${r.m}` : ""})`).join(" | ")
-            : `[Da ripartire su VIG, RIF, INT, PRE — Somma totale target: ${info.resSum !== null ? info.resSum : "Libera (Mortale)"}]`;
-
-        const lootRollsBySize = {
-            "Minuscola": "X1",
-            "Piccola": "X2",
-            "Media": "X3",
-            "Grande": "X5",
-            "Enorme": "X6",
-            "Mastodontica": "X8",
-            "Colossale": "X10"
-        };
-        const defaultLootRolls = lootRollsBySize[d.size] || "X3";
-
-        const setDice = window.AevumData.MACRO_AREAS
-            .map((area) => ({ area, die: d.dice[area]?.die || "—", note: d.dice[area]?.note || "" }))
-            .filter((x) => x.die !== "—" || x.note);
-        const diceLine = setDice.length > 0
-            ? setDice.map((x) => `${x.area}: ${x.die}${x.note ? ` (${x.note})` : ""}`).join(" | ") + ` [Completa le aree mancanti rispettando lo schema ${info.d1} / ${info.d2} / ${info.d3} / ${info.d4}]`
-            : `[Da assegnare a Vigore, Riflessi, Intuito, Prestigio secondo lo schema 1°/2°/3°/4°: ${info.d1} / ${info.d2} / ${info.d3} / ${info.d4}]`;
-
-        const existingBlocks = [];
-        if (d.maneuvers.length > 0) {
-            existingBlocks.push("Manovre già inserite:\n" + d.maneuvers.map((m) =>
-                `- ${m.name || "Senza nome"} [${m.type}]${m.range ? ` | Portata: ${m.range}` : ""}${m.damage ? ` | Danni: ${m.damage}` : ""}${m.crit ? ` | Critico: ${m.crit}` : ""}${m.desc ? ` — ${m.desc}` : ""}`
-            ).join("\n"));
-        }
-        if (d.peculiarities.length > 0) {
-            existingBlocks.push("Peculiarità già inserite:\n" + d.peculiarities.map((p) =>
-                `- ${p.name || "Tratto"}: ${p.desc || ""}`
-            ).join("\n"));
-        }
-        if (d.loot.length > 0) {
-            existingBlocks.push(`Ricompense già inserite (Tiri: ${d.lootRolls || defaultLootRolls}):\n` + d.loot.map((l) =>
-                `- ${l.range || "?"}: ${l.item || "?"}${l.value ? ` (${l.value})` : ""}${l.note ? ` — ${l.note}` : ""}`
-            ).join("\n"));
-        }
-        if (d.knowledge.length > 0) {
-            existingBlocks.push("Conoscenze già inserite:\n" + d.knowledge.map((k) =>
-                `- ${k.title || "Voce"} [${k.difficulty}${k.skill ? ` - ${k.skill}` : ""}]: ${k.benefit || k.quote || ""}`
-            ).join("\n"));
-        }
-        const existingSection = existingBlocks.length > 0
-            ? `\n=== ELEMENTI GIÀ PRESENTI IN SCHEDA (MANTIENI E COMPLETA) ===\n${existingBlocks.join("\n\n")}\n`
-            : "";
-
-        return `Sei un Game Designer esperto per il gioco di ruolo "Aevum: I Frammenti dell'Anima".
-Crea o completa in italiano la scheda meccanica e narrativa di questa creatura rispettando i parametri impostati, le regole del sistema e i vincoli di coerenza riportati di seguito.
-Non modificare i valori già compilati dall'utente se non per segnalare eventuali incoerenze rispetto ai parametri scelti.
-
-=== REGOLE DI RIFERIMENTO PERTINENTI ===
-${selectedRules.map((r) => `- ${r}`).join("\n")}
-${phylumSection}
-=== PARAMETRI TARGET (TABELLA 26.1 — LETALITÀ ${d.lethality}) ===
-- PC Consigliati: ${info.pc} | Danni per Turno (DPT): ${info.dpt}
-- Somma Resistenze: ${info.resSum !== null && info.resSum !== undefined ? info.resSum : "Libera (Mortale)"}
-- Dadi Abilità (1° / 2° / 3° / 4°): ${info.d1} / ${info.d2} / ${info.d3} / ${info.d4}
-- Tolleranze / Vulnerabilità / Immunità: ${info.tol} / ${info.vuln} / ${info.imm}
-- Manovre per Round: ${info.man} | Difficoltà Punto Debole: ${info.weak} | Taglia Max: ${info.size}
-
-=== IDENTITÀ & DESCRIZIONE CREATURA ===
-${identityLines}
-- Descrizione Creatura:
-${d.description && d.description.trim() ? d.description.trim() : "[Nessuna descrizione inserita: generane una coerente con i parametri sopra]"}
-
-=== PARAMETRI MECCANICI ===
-- Punti Corpo (PC Max): ${d.pcMax || `[Imposta entro ${info.pc}]`} | Punti Mente (PM Max): ${d.pmMax || "[Da definire]"}
-- Resistenze: ${resLine}
-- Dadi Abilità: ${diceLine}
-- Indebolimenti del sistema: Ferita, Termico, Malattia, Avvelenamento, Esausto
-- Vulnerabilità: ${d.vulnerabilities || `[Scegli ${info.vuln} tipi di danno coerenti dall'elenco Tipi di danno del sistema]`}
-- Tolleranze: ${d.tolerances || `[Scegli ${info.tol} tipi di danno coerenti dall'elenco Tipi di danno del sistema]`}
-- Immunità: ${d.immunities || (String(info.imm) === "0" ? "Nessuna (0 consigliate per questa Letalità)" : `[Scegli ${info.imm} tipi di danno coerenti dall'elenco Tipi di danno del sistema]`)}
-${existingSection}
-=== OUTPUT RICHIESTO ===
-Restituisci la scheda in modo ordinato, con etichette chiare e pronto per la trascrizione nella scheda:
-A. Identità: completa Nome Creatura, Nome Scientifico, Tipo, Taglia, Letalità, Manovre, Movimento [Base], Linguaggi, Habitat / Regione, Vulnerabilità, Tolleranze, Immunità.
-B. Statistiche: indica PC Max, PM Max, Resistenze (VIG, RIF, INT, PRE con somma totale verificata) e Dadi Abilità (Vigore, Riflessi, Intuito, Prestigio).
-C. Manovre: elenca ogni manovra con un nome univoco e questi campi esatti:
-   - Nome Manovra
-   - Tipo di Manovra
-   - Portata / Gittata
-   - Danni (coerenti con DPT ${info.dpt}, indicando quantità e abbinando un Indebolimento + un Tipo di Danno del sistema, es. "12 danni [Ferita / Tagliente]")
-   - Risultato Critico
-   - Descrizione / Effetto
-D. Peculiarità: 2–4 voci brevi (2–4 righe ciascuna, senza etichette tipo "Passiva"/"Attiva"). Ogni voce ha un nome evocativo, un innesco chiaro ("Fintanto che...", "Al termine del Turno...", "Entro Xm...") e un effetto meccanico preciso.
-E. Ricompense (Tabella % — tiri: ${d.lootRolls || defaultLootRolls}): fasce percentuali continue e non sovrapposte da 1% a 100%, ciascuna con Intervallo %, Oggetto / Reagente, Rarità (un singolo grado scelto esclusivamente tra: ${lootRarityInfo.allowed}; non superare mai ${lootRarityInfo.maxRarity} ed evita combinazioni con slash tipo E/F), Valore (Basso / Medio/Basso / Medio / Medio/Alto / Alto / Molto Alto) e, per le voci più rare (entro ${lootRarityInfo.maxRarity}), Effetto.
-F Conoscenze & Punto Debole (lista Conoscenze: Semplice, Media, Difficile, Ardua, Eroica): genera Conoscenze fino a "${info.weak}". Non tutte conferiscono un effetto meccanico o una nuova capacità/manovra: le voci prima del Punto Debole contengono spesso indizi tattici nascosti nel racconto da cogliere e interpretare. Il Punto Debole a "${info.weak}" è una meccanica o informazione unica, sbloccabile solo in questo modo e non deve presentare le vulnerabilità della creatura perchè già conosciute. Per ogni voce indica:
-  - Titolo, Difficoltà (fino a "${info.weak}")
-  - Estratto narrativo (con eventuali indizi tattici impliciti), Fonte
-  - Bonus (ometti se non difficoltà "${info.weak}"; oppure inseriesci effetto/capacità/manovra/costrasto/evento unico)
-G Morfologia ed Etologia, Approfondimenti / Leggende / Curiosità e suggerimenti per Master (tattica e gestione in scontro)`;
     },
 
     openAiPromptModal(mode = "current") {
@@ -1468,39 +1122,8 @@ G Morfologia ed Etologia, Approfondimenti / Leggende / Curiosità e suggerimenti
             window.AevumApp.showToast("Questa forma non è disponibile per la Letalità attuale.", "info");
             return;
         }
-        const modal = document.getElementById("aiPromptModal");
-        const textarea = document.getElementById("aiPromptTextarea");
-        const copyBtn = document.getElementById("copyAiPromptBtn");
-        const modalTitle = modal ? modal.querySelector("h3") : null;
-        if (!modal || !textarea) return;
-
-        if (modalTitle) {
-            if (mode === "rex") modalTitle.textContent = "👑 Prompt IA — Forma Rex (Letalità +1)";
-            else modalTitle.textContent = "✨ Prompt IA per Scheda Creatura";
-        }
-
-        textarea.value = promptText;
-        if (copyBtn) copyBtn.textContent = "📋 Copia Prompt";
-        modal.classList.add("open");
-    },
-
-    closeAiPromptModal() {
-        const modal = document.getElementById("aiPromptModal");
-        if (modal) modal.classList.remove("open");
-    },
-
-    async copyAiPrompt() {
-        const textarea = document.getElementById("aiPromptTextarea");
-        const copyBtn = document.getElementById("copyAiPromptBtn");
-        if (!textarea) return;
-        try {
-            await navigator.clipboard.writeText(textarea.value);
-        } catch {
-            textarea.select();
-            document.execCommand("copy");
-        }
-        if (copyBtn) copyBtn.textContent = "✓ Copiato!";
-        window.AevumApp.showToast("Prompt IA copiato negli appunti!", "success");
+        const titles = window.AevumPrompts.titles;
+        window.AevumPrompts.openModal(mode === "rex" ? titles.creatureRex : titles.creature, promptText);
     },
 
     edited() {

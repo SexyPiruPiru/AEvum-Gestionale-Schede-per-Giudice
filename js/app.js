@@ -231,15 +231,6 @@ window.AevumApp = {
         this.renderTabsBar();
     },
 
-    updateActiveTabEntityType(newType) {
-        const tab = this.openTabs.find((t) => t.tabId === this.activeTabId);
-        if (!tab) return;
-        tab.entityType = newType;
-        if (tab.draftData) tab.draftData.entityType = newType;
-        this.renderTabsBar();
-        this.renderSidebar();
-    },
-
     renderActiveTabContent() {
         const main = document.getElementById("mainContent");
         const tab = this.openTabs.find((t) => t.tabId === this.activeTabId);

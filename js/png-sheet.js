@@ -2,10 +2,6 @@ window.AevumPngSheet = {
     portraitBase64: "",
     isHydrating: false,
 
-    escAttr(str) {
-        return String(str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-    },
-
     escHtml(str) {
         return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     },

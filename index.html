@@ -79,6 +79,9 @@
         <main class="main-content" id="mainContent"></main>
     </div>
 
+    <!-- FOGLIO DEDICATO ALLA STAMPA / ESPORTAZIONE PDF DEL PG -->
+    <div id="pgPrintSheet" aria-hidden="true"></div>
+
     <div class="toast-container" id="toastContainer"></div>
 
     <div class="modal-backdrop" id="confirmModal">
@@ -89,23 +92,27 @@
         </div>
     </div>
 
+
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="./js/pg-pdf-layout.js"></script>
 <script src="./js/data.js"></script>
 <script src="./js/storage.js"></script>
+<script src="./js/ai-prompts.js"></script>
 <script src="./js/pg-sheet.js"></script>
 <script src="./js/png-sheet.js"></script>
 <script src="./js/creature-sheet.js"></script>
 <script src="./js/app.js"></script>
-    <div class="modal-backdrop" id="aiPromptModal" onclick="if(event.target===this) AevumCreatureSheet.closeAiPromptModal()">
+    <div class="modal-backdrop" id="aiPromptModal" onclick="if(event.target===this) AevumPrompts.closeModal()">
         <div class="modal-card" style="max-width: 680px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                 <h3 style="margin:0;">✨ Prompt IA per Scheda Creatura</h3>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="AevumCreatureSheet.closeAiPromptModal()">✕</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="AevumPrompts.closeModal()">✕</button>
             </div>
             <p style="margin-bottom:12px;">Copia il prompt qui sotto e incollalo nella chat con la tua IA: contiene già la descrizione e tutti i parametri selezionati per questa creatura.</p>
             <textarea id="aiPromptTextarea" rows="13" readonly style="font-family:'JetBrains Mono', monospace; font-size:12px; line-height:1.45; margin-bottom:14px;"></textarea>
             <div class="modal-actions">
-                <button type="button" class="btn btn-secondary btn-sm" onclick="AevumCreatureSheet.closeAiPromptModal()">Chiudi</button>
-                <button type="button" class="btn btn-success btn-sm" id="copyAiPromptBtn" onclick="AevumCreatureSheet.copyAiPrompt()">📋 Copia Prompt</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="AevumPrompts.closeModal()">Chiudi</button>
+                <button type="button" class="btn btn-success btn-sm" id="copyAiPromptBtn" onclick="AevumPrompts.copyToClipboard()">📋 Copia Prompt</button>
             </div>
         </div>
     </div>
