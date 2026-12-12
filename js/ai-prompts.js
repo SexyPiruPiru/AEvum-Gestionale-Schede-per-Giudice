@@ -395,12 +395,12 @@ C. Manovre: elenca ogni manovra con un nome univoco e questi campi esatti:
    - Risultato Critico
    - Descrizione / Effetto
 D. Peculiarità: 2–4 voci brevi (2–4 righe ciascuna, senza etichette tipo "Passiva"/"Attiva"). Ogni voce ha un nome evocativo, un innesco chiaro ("Fintanto che...", "Al termine del Turno...", "Entro Xm...") e un effetto meccanico preciso.
-E. Ricompense (Tabella % — tiri: ${d.lootRolls || defaultLootRolls}): fasce percentuali continue e non sovrapposte da 1% a 100%, ciascuna con Intervallo %, Oggetto / Reagente, Rarità (un singolo grado scelto esclusivamente tra: ${lootRarityInfo.allowed}; non superare mai ${lootRarityInfo.maxRarity} ed evita combinazioni con slash tipo E/F), Valore (A=Basso, B=Medio-Basso, C=Medio, D=Medio-Alto, E=Alto, F=Molto Alto) e Effetto per voci con rarità E, F, Unica.
-F. Conoscenze & Punto Debole (lista Conoscenze: Semplice, Media, Difficile, Ardua, Eroica): genera Conoscenze fino a "${info.weak}". Non tutte conferiscono un effetto meccanico o una nuova capacità/manovra: le voci prima del Punto Debole contengono spesso indizi tattici nascosti nel racconto da cogliere e interpretare. Il Punto Debole a "${info.weak}" è una meccanica o informazione unica, sbloccabile solo in questo modo e non deve presentare le vulnerabilità della creatura perchè già conosciute. Per ogni voce indica:
+E. Ricompense (Tabella % — tiri: ${d.lootRolls || defaultLootRolls}): fasce percentuali continue e non sovrapposte da 1% a 100%, ciascuna con Intervallo %, Oggetto / Reagente, Rarità (un singolo grado scelto esclusivamente tra: ${lootRarityInfo.allowed}; non superare mai ${lootRarityInfo.maxRarity} ed evita combinazioni con slash tipo E/F), Valore (Basso/Medio-Basso/Medio/Medio-Alto/Alto/Molto Alto) e, per le voci più rare (entro ${lootRarityInfo.maxRarity}), Effetto.
+F Conoscenze & Punto Debole (lista Conoscenze: Semplice, Media, Difficile, Ardua, Eroica): genera Conoscenze fino a "${info.weak}". Non tutte conferiscono un effetto meccanico o una nuova capacità/manovra: le voci prima del Punto Debole contengono spesso indizi tattici nascosti nel racconto da cogliere e interpretare. Il Punto Debole a "${info.weak}" è una meccanica o informazione unica, sbloccabile solo in questo modo e non deve presentare le vulnerabilità della creatura perchè già conosciute. Per ogni voce indica:
   - Titolo, Difficoltà (fino a "${info.weak}")
   - Estratto narrativo (con eventuali indizi tattici impliciti), Fonte
   - Bonus (ometti se non difficoltà "${info.weak}"; oppure inseriesci effetto/capacità/manovra/costrasto/evento unico)
-G. Morfologia ed Etologia, Approfondimenti / Leggende / Curiosità e suggerimenti per Master (tattica e gestione in scontro)`;
+G Morfologia ed Etologia, Approfondimenti / Leggende / Curiosità e suggerimenti per Master (tattica e gestione in scontro)`;
         },
 
         buildRex({ context, shared }) {

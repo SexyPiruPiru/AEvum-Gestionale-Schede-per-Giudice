@@ -138,6 +138,9 @@ window.AevumData = {
         "Colossale": "X10"
     },
 
+    // Ingombro massimo delle tasche del PG
+    POCKET_LIMITS: { side: 8, central: 22 },
+
     // Opzioni delle Maestrie del PG
     MASTERY_TYPES: ["Manovra", "Sinergia", "Contrasto", "Attiva", "Passiva"],
     MASTERY_PATHS: [

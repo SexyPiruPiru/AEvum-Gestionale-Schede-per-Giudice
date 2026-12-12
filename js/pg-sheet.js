@@ -197,7 +197,7 @@ window.AevumPgSheet = {
                         <div style="background:var(--bg-card); border:1px solid var(--border); padding:12px; border-radius:var(--radius-sm);">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                                 <strong>Tasca Laterale</strong>
-                                <span class="mono" style="font-size:12px;">Ingombro: <span id="sidePocketSum" style="color:var(--accent-aether);">0</span> / 8</span>
+                                <span class="mono" style="font-size:12px;">Ingombro: <span id="sidePocketSum" style="color:var(--accent-aether);">0</span> / ${window.AevumData.POCKET_LIMITS.side}</span>
                             </div>
                             <div id="sidePocketList"></div>
                             <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px;" onclick="AevumPgSheet.addPocketRow('side'); AevumPgSheet.edited();">+ Oggetto</button>
@@ -206,7 +206,7 @@ window.AevumPgSheet = {
                         <div style="background:var(--bg-card); border:1px solid var(--border); padding:12px; border-radius:var(--radius-sm);">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                                 <strong>Tasca Centrale</strong>
-                                <span class="mono" style="font-size:12px;">Ingombro: <span id="centralPocketSum" style="color:var(--accent-aether);">0</span> / 22</span>
+                                <span class="mono" style="font-size:12px;">Ingombro: <span id="centralPocketSum" style="color:var(--accent-aether);">0</span> / ${window.AevumData.POCKET_LIMITS.central}</span>
                             </div>
                             <div id="centralPocketList"></div>
                             <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px;" onclick="AevumPgSheet.addPocketRow('central'); AevumPgSheet.edited();">+ Oggetto</button>
@@ -666,7 +666,7 @@ window.AevumPgSheet = {
     calcPocket(pocketType) {
         const listId = pocketType === "side" ? "sidePocketList" : "centralPocketList";
         const sumId = pocketType === "side" ? "sidePocketSum" : "centralPocketSum";
-        const limit = pocketType === "side" ? 8 : 22;
+        const limit = window.AevumData.POCKET_LIMITS[pocketType];
         let total = 0;
         document.querySelectorAll(`#${listId} input[type='number']`).forEach((inp) => {
             total += parseFloat(inp.value) || 0;
